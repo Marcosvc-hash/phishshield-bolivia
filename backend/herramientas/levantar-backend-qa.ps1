@@ -55,9 +55,16 @@ if (-not $env:JWT_SECRET) {
 # 4. Siempre la base de pruebas
 $env:DB_URL = 'jdbc:postgresql://localhost:5432/phishshield_qa'
 
+# 4b. Limite de peticiones por IP: en produccion 20 por minuto. Las pruebas de
+#     carga del TQA mandan cientos de analisis por minuto desde 127.0.0.1;
+#     con el limite normal medirian el limitador y no el motor. Se puede
+#     cambiar definiendo LIMITE_PETICIONES_POR_MINUTO antes de correr el script.
+if (-not $env:LIMITE_PETICIONES_POR_MINUTO) { $env:LIMITE_PETICIONES_POR_MINUTO = '100000' }
+
 # Resumen sin valores
 Write-Host ''
 Write-Host 'Base de datos : phishshield_qa'
+Write-Host ('Limite por IP : {0} peticiones por minuto' -f $env:LIMITE_PETICIONES_POR_MINUTO)
 foreach ($nombre in 'DB_PASSWORD', 'JWT_SECRET', 'IA_URL') {
     $definida = if ([Environment]::GetEnvironmentVariable($nombre)) { 'definida' } else { 'NO definida' }
     Write-Host ('{0,-14}: {1}' -f $nombre, $definida)
