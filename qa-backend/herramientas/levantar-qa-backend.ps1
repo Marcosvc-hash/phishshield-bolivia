@@ -15,9 +15,14 @@
 #   4. Muestra a que PhishShield van a apuntar las pruebas y la lista permitida.
 #   5. Arranca con .\mvnw.cmd spring-boot:run (Ctrl+C para parar).
 #
+# -SinCorreo vacia las variables MAIL_* solo para esta sesion: los reportes
+# se generan igual pero no se envian (util para pruebas y demostraciones).
+#
 # Nunca muestra el valor de un secreto: solo dice si esta definido.
 # Este archivo va en ASCII a proposito (PowerShell 5.1 rompe las tildes).
 # =====================================================================
+
+param([switch]$SinCorreo)
 
 $ErrorActionPreference = 'Stop'
 $qaBackend = Split-Path -Parent $PSScriptRoot
@@ -36,6 +41,13 @@ if (Test-Path $archivoEnv) {
     Write-Host 'Variables leidas de qa-backend\.env'
 } else {
     Write-Host 'No existe qa-backend\.env (copie .env.example y ejecute herramientas\crear-admin-tqa.ps1)'
+}
+
+if ($SinCorreo) {
+    foreach ($nombre in 'MAIL_HOST', 'MAIL_PORT', 'MAIL_USERNAME', 'MAIL_PASSWORD', 'MAIL_FROM') {
+        Remove-Item -Path "env:$nombre" -ErrorAction SilentlyContinue
+    }
+    Write-Host 'Correo desactivado para esta sesion (-SinCorreo)'
 }
 
 # 2. Contrasena de la base, sin imprimirla
