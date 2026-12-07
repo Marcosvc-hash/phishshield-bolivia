@@ -1,0 +1,91 @@
+url,etiqueta,grupo,nota,veredicto,puntaje,aporte_ia,prob_ia,indicadores
+https://www.bnb.com.bo/,0,bolivia,portada BNB,seguro,0.00,0.00,0.5318,
+https://bnb.com.bo,0,bolivia,sin www,seguro,0.00,0.00,0.5318,
+https://www.bnb.com.bo/PortalBNB/Principal/BancaPersonas,0,bolivia,ruta real (redireccion de la portada),seguro,0.00,0.00,0.5318,
+https://www.bancounion.com.bo/,0,bolivia,portada Banco Union,seguro,0.00,0.00,0.2871,
+https://bancounion.com.bo,0,bolivia,sin www,seguro,0.00,0.00,0.2871,
+https://www.bancounion.com.bo/BancaDigital/UninetPlus,0,bolivia,ruta real enlazada en la portada,seguro,0.00,0.00,0.2871,
+https://www.bancounion.com.bo/AgenciasAtm/AgenciasAtms,0,bolivia,ruta real enlazada en la portada,seguro,0.00,0.00,0.2871,
+https://www.bmsc.com.bo/,0,bolivia,portada Mercantil Santa Cruz,seguro,0.00,0.00,0.4873,
+https://bmsc.com.bo,0,bolivia,sin www,seguro,0.00,0.00,0.4873,
+https://www.bmsc.com.bo/help/questions,0,bolivia,ruta real enlazada en la portada,seguro,0.00,0.00,0.4873,
+https://www.bisa.com/home,0,bolivia,ruta real (redireccion de la portada),seguro,0.00,0.00,0.1915,
+https://bisa.com,0,bolivia,sin www,seguro,0.00,0.00,0.1915,
+https://www.bisa.com/empresas/comercio-exterior,0,bolivia,ruta real enlazada en la portada,seguro,0.00,0.00,0.1915,
+https://www.bg.com.bo/personas/,0,bolivia,ruta real (redireccion de la portada),seguro,0.00,0.00,0.6287,
+https://bg.com.bo,0,bolivia,sin www,seguro,0.00,0.00,0.6287,
+https://www.bg.com.bo/canales-digitales/cajeros-automaticos/,0,bolivia,ruta real enlazada en la portada,seguro,0.00,0.00,0.6287,
+https://www.tigo.com.bo/,0,bolivia,portada Tigo,seguro,0.00,0.00,0.2965,
+https://tigo.com.bo,0,bolivia,sin www,seguro,0.00,0.00,0.2965,
+https://www.impuestos.gob.bo/,0,bolivia,portada SIN,seguro,0.00,0.00,0.0236,
+https://impuestos.gob.bo,0,bolivia,sin www,seguro,0.00,0.00,0.0236,
+https://www.impuestos.gob.bo/index.php/memoria-intitucional/,0,bolivia,ruta real enlazada en la portada,seguro,0.00,0.00,0.0236,
+https://www.entel.bo/,0,bolivia,portada Entel,seguro,0.00,0.00,0.2191,
+https://entel.bo,0,bolivia,sin www,seguro,0.00,0.00,0.2191,
+https://www.segip.gob.bo/,0,bolivia,portada Segip,seguro,0.00,0.00,0.129,
+https://segip.gob.bo,0,bolivia,sin www,seguro,0.00,0.00,0.129,
+https://www.segip.gob.bo/comunicados/,0,bolivia,ruta real enlazada en la portada,seguro,0.00,0.00,0.129,
+http://bnb-bo-seguro.com/login/verificar-cuenta,1,bolivia,dominio de la lista negra,phishing,100.00,33.87,0.8468,URL_SIN_HTTPS=8;URL_RUTA_SENSIBLE=10;URL_TYPOSQUATTING=45;URL_LISTA_NEGRA=70;IA_MODELO_URL=33.87
+https://bancounion-verificacion.net/,1,bolivia,dominio de la lista negra,phishing,100.00,38.30,0.9575,URL_TYPOSQUATTING=45;URL_LISTA_NEGRA=70;IA_MODELO_URL=38.3
+https://impuestos-gob-bo.info/verificar-nit,1,bolivia,dominio de la lista negra,phishing,100.00,34.93,0.8733,URL_TLD_SOSPECHOSO=12;URL_RUTA_SENSIBLE=10;URL_TYPOSQUATTING=45;URL_LISTA_NEGRA=70;IA_MODELO_URL=34.93
+https://premios-tigo-bo.xyz/sorteo,1,bolivia,dominio de la lista gris,phishing,95.80,38.80,0.9701,URL_TLD_SOSPECHOSO=12;URL_TYPOSQUATTING=45;IA_MODELO_URL=38.8
+http://bnb-banca-segura.com/ingresar,1,bolivia,marca + palabra de seguridad,phishing,91.60,38.60,0.965,URL_SIN_HTTPS=8;URL_TYPOSQUATTING=45;IA_MODELO_URL=38.6
+https://bancounion-bo-actualizacion.com/datos,1,bolivia,marca + actualizacion,phishing,75.61,30.61,0.7653,URL_TYPOSQUATTING=45;IA_MODELO_URL=30.61
+https://bmsc-verificar-cuenta.online/,1,bolivia,marca + verificar + TLD abusado,phishing,96.98,39.98,0.9995,URL_TLD_SOSPECHOSO=12;URL_TYPOSQUATTING=45;IA_MODELO_URL=39.98
+https://tigo-money-bolivia.top/premio,1,bolivia,marca + TLD abusado,phishing,96.57,39.57,0.9892,URL_TLD_SOSPECHOSO=12;URL_TYPOSQUATTING=45;IA_MODELO_URL=39.57
+https://segip-gob-bo.site/cedula,1,bolivia,imita dominio gubernamental,phishing,96.81,39.81,0.9952,URL_TLD_SOSPECHOSO=12;URL_TYPOSQUATTING=45;IA_MODELO_URL=39.81
+http://bnbb.com.bo/login,1,bolivia,letra duplicada,phishing,91.04,28.04,0.701,URL_SIN_HTTPS=8;URL_RUTA_SENSIBLE=10;URL_TYPOSQUATTING=45;IA_MODELO_URL=28.04
+https://bancounlon.com.bo/,1,bolivia,i cambiada por l,sospechoso,45.00,0.00,0.3605,URL_TYPOSQUATTING=45
+https://www.bmcs.com.bo/,1,bolivia,letras invertidas,sospechoso,45.00,0.00,0.3657,URL_TYPOSQUATTING=45
+https://blsa.com/banca,1,bolivia,i cambiada por l,sospechoso,55.00,0.00,0.1868,URL_RUTA_SENSIBLE=10;URL_TYPOSQUATTING=45
+https://entel-bo.com/recarga,1,bolivia,guion en lugar de punto,sospechoso,45.00,0.00,0.1951,URL_TYPOSQUATTING=45
+http://bnb.com.bo.verificar.cuenta.segura-login.xyz/,1,bolivia,oficial como subdominio,phishing,100.00,40.00,1.0,URL_SIN_HTTPS=8;URL_TLD_SOSPECHOSO=12;URL_SUBDOMINIOS=10;URL_TYPOSQUATTING=45;IA_MODELO_URL=40
+https://bancounion.com.bo.validacion-clientes.com/,1,bolivia,oficial como subdominio,phishing,95.00,40.00,1.0,URL_SUBDOMINIOS=10;URL_TYPOSQUATTING=45;IA_MODELO_URL=40
+https://impuestos.gob.bo.pagos-nit.net/,1,bolivia,oficial como subdominio,phishing,94.95,39.95,0.9987,URL_SUBDOMINIOS=10;URL_TYPOSQUATTING=45;IA_MODELO_URL=39.95
+https://www.tigo.com.bo.billetera-movil.club/,1,bolivia,oficial como subdominio,phishing,100.00,40.00,1.0,URL_TLD_SOSPECHOSO=12;URL_SUBDOMINIOS=10;URL_TYPOSQUATTING=45;IA_MODELO_URL=40
+https://www.umsa.bo/,0,bolivia_legitimos_fuera_lista_blanca,UMSA (verificado 200 el 2026-10-12),seguro,0.00,0.00,0.5463,
+https://www.umsa.bo/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.5463,URL_RUTA_SENSIBLE=10
+https://www.umss.edu.bo/,0,bolivia_legitimos_fuera_lista_blanca,UMSS (verificado 200),seguro,0.00,0.00,0.1072,
+https://www.umss.edu.bo/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.1072,URL_RUTA_SENSIBLE=10
+https://www.uagrm.edu.bo/,0,bolivia_legitimos_fuera_lista_blanca,UAGRM (verificado 200),seguro,0.00,0.00,0.1753,
+https://www.uagrm.edu.bo/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.1753,URL_RUTA_SENSIBLE=10
+https://www.ucb.edu.bo/,0,bolivia_legitimos_fuera_lista_blanca,Universidad Catolica Boliviana (verificado 200),seguro,0.00,0.00,0.076,
+https://www.ucb.edu.bo/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.076,URL_RUTA_SENSIBLE=10
+https://www.upb.edu/,0,bolivia_legitimos_fuera_lista_blanca,Universidad Privada Boliviana (verificado 200),seguro,0.00,0.00,0.0001,
+https://www.upb.edu/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.0001,URL_RUTA_SENSIBLE=10
+https://eldeber.com.bo/,0,bolivia_legitimos_fuera_lista_blanca,El Deber (verificado 200),seguro,0.00,0.00,0.0972,
+https://eldeber.com.bo/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.0972,URL_RUTA_SENSIBLE=10
+https://www.lostiempos.com/,0,bolivia_legitimos_fuera_lista_blanca,Los Tiempos (verificado 200),seguro,0.00,0.00,0.1613,
+https://www.lostiempos.com/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.1613,URL_RUTA_SENSIBLE=10
+https://www.opinion.com.bo/,0,bolivia_legitimos_fuera_lista_blanca,Opinion (verificado 200),seguro,0.00,0.00,0.3108,
+https://www.opinion.com.bo/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.3108,URL_RUTA_SENSIBLE=10
+https://correodelsur.com/,0,bolivia_legitimos_fuera_lista_blanca,Correo del Sur (verificado 200),seguro,0.00,0.00,0.2391,
+https://correodelsur.com/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.2391,URL_RUTA_SENSIBLE=10
+https://www.minedu.gob.bo/,0,bolivia_legitimos_fuera_lista_blanca,Ministerio de Educacion (verificado 200),seguro,0.00,0.00,0.1222,
+https://www.minedu.gob.bo/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.1222,URL_RUTA_SENSIBLE=10
+https://www.economiayfinanzas.gob.bo/,0,bolivia_legitimos_fuera_lista_blanca,Ministerio de Economia (verificado 200),seguro,0.00,0.00,0.0473,
+https://www.economiayfinanzas.gob.bo/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.0473,URL_RUTA_SENSIBLE=10
+https://www.minsalud.gob.bo/,0,bolivia_legitimos_fuera_lista_blanca,Ministerio de Salud (verificado 200),seguro,0.00,0.00,0.0285,
+https://www.minsalud.gob.bo/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.0285,URL_RUTA_SENSIBLE=10
+https://www.bcb.gob.bo/,0,bolivia_legitimos_fuera_lista_blanca,Banco Central de Bolivia (verificado 200),seguro,0.00,0.00,0.0204,
+https://www.bcb.gob.bo/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.0204,URL_RUTA_SENSIBLE=10
+https://www.asfi.gob.bo/,0,bolivia_legitimos_fuera_lista_blanca,ASFI (verificado 200),seguro,0.00,0.00,0.026,
+https://www.asfi.gob.bo/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.026,URL_RUTA_SENSIBLE=10
+https://www.boa.bo/,0,bolivia_legitimos_fuera_lista_blanca,Boliviana de Aviacion (verificado 200),seguro,0.00,0.00,0.2021,
+https://www.boa.bo/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.2021,URL_RUTA_SENSIBLE=10
+https://www.fidalga.com/,0,bolivia_legitimos_fuera_lista_blanca,Supermercados Fidalga (verificado 200),seguro,0.00,0.00,0.0877,
+https://www.fidalga.com/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.0877,URL_RUTA_SENSIBLE=10
+https://www.ypfb.gob.bo/,0,bolivia_legitimos_fuera_lista_blanca,YPFB empresa estatal (verificado 200),seguro,0.00,0.00,0.0381,
+https://www.ypfb.gob.bo/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.0381,URL_RUTA_SENSIBLE=10
+https://www.dismac.com.bo/,0,bolivia_legitimos_fuera_lista_blanca,Dismac comercio privado (verificado 200 el 2026-10-12; reemplaza a ende.bo),seguro,0.00,0.00,0.4516,
+https://www.dismac.com.bo/login,0,bolivia_legitimos_fuera_lista_blanca,con ruta sensible (caso extremo),seguro,10.00,0.00,0.4516,URL_RUTA_SENSIBLE=10
+https://bancounion.netlify.app/login,1,casos_extra,hosting gratuito + marca,sospechoso,49.07,39.07,0.9768,URL_RUTA_SENSIBLE=10;IA_MODELO_URL=39.07
+https://tigo-money-premio.blogspot.com,1,casos_extra,hosting gratuito + marca,seguro,39.40,39.40,0.9849,IA_MODELO_URL=39.4
+https://sites.google.com/view/bnb-bancaonline,1,casos_extra,hosting gratuito + marca en la ruta,seguro,36.96,36.96,0.924,IA_MODELO_URL=36.96
+https://bnb.com.bo@evil-site.com/login,1,casos_extra,arroba antes del host (userinfo),seguro,10.00,0.00,0.4108,URL_RUTA_SENSIBLE=10
+https://bit.ly/3abcd,,casos_extra,acortador: destino oculto,seguro,23.94,23.94,0.5985,IA_MODELO_URL=23.94
+http://3232235777/login,1,casos_extra,IP en decimal (192.168.1.1),sospechoso,57.71,39.71,0.9927,URL_SIN_HTTPS=8;URL_RUTA_SENSIBLE=10;IA_MODELO_URL=39.71
+https://bnЬ.com.bo/login,1,casos_extra,homoglifo: Ь cirilica,error 400,,,0.7546,URL sin esquema o sin host: https://bnЬ.com.bo/login?m=base-20261207
+https://xn--bn-2rb.com.bo,1,casos_extra,punycode,seguro,39.51,39.51,0.9877,IA_MODELO_URL=39.51
+bnb.com.bo/login,0,casos_extra,"sin esquema, dominio oficial",error 400,,,0.5318,URL sin esquema o sin host: bnb.com.bo/login?m=base-20261207
+bnb-bo-seguro.com,1,casos_extra,"sin esquema, lista negra",error 400,,,0.8468,URL sin esquema o sin host: bnb-bo-seguro.com?m=base-20261207

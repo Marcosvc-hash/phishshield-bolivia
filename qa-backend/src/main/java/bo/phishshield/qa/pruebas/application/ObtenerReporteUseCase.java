@@ -17,6 +17,13 @@ import java.util.UUID;
  * Caso de uso: descargar el reporte PDF o HTML de una ejecucion terminada.
  * Si el archivo no existe (fallo al generarlo o se borro la carpeta), se
  * vuelve a generar en ese momento. Requiere sesion (SeguridadConfig).
+ *
+ * DEF-005: la ejecucion pasa a FINALIZADA antes de que PublicarResultados
+ * termine de generar los reportes y guardar el estado del correo. Si la
+ * descarga llegaba en ese intervalo, leia la ejecucion con el correo en
+ * "pendiente", generaba los reportes y guardaba la ejecucion ENTERA,
+ * pisando el estado que la publicacion guardaba un instante despues. Ahora
+ * solo se guardan las rutas de los reportes (registrarReportes).
  */
 public class ObtenerReporteUseCase {
 
@@ -48,7 +55,7 @@ public class ObtenerReporteUseCase {
 
         ArchivosReporte nuevos = generador.generar(ejecucion);
         ejecucion.registrarReportes(nuevos);
-        ejecuciones.guardar(ejecucion);
+        ejecuciones.registrarReportes(id, nuevos);
         return evidencias.leer(ruta(ejecucion, formato))
                 .orElseThrow(() -> new ReporteNoDisponibleException("No se pudo generar el reporte"));
     }

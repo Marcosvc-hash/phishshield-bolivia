@@ -86,7 +86,7 @@
         </div>
         <p class="url-completa">{{ a.url }}</p>
         <dl class="lista-datos">
-          <dt>Riesgo</dt><dd><strong>{{ a.nivelRiesgo | number: '1.0-2' }}</strong> / 100 puntos</dd>
+          <dt>Riesgo</dt><dd><strong>{{ a.nivelRiesgo | puntaje }}</strong> / 100 puntos</dd>
           <dt>Usuario</dt><dd>{{ a.usuario ?? 'anónimo' }}</dd>
           <dt>Asignada a</dt><dd>{{ a.asignado ?? 'Nadie todavía' }}</dd>
           <dt>Notificada</dt><dd>{{ a.fechaNotificacion | date: 'dd/MM/yyyy HH:mm' }}</dd>

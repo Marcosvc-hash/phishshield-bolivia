@@ -1,5 +1,6 @@
 package bo.phishshield.qa.pruebas.dobles;
 
+import bo.phishshield.qa.pruebas.domain.model.ArchivosReporte;
 import bo.phishshield.qa.pruebas.domain.model.CasoPrueba;
 import bo.phishshield.qa.pruebas.domain.model.DesenlaceCaso;
 import bo.phishshield.qa.pruebas.domain.model.Ejecucion;
@@ -137,6 +138,17 @@ public final class DoblesQa {
                 return false;
             }
             actual.fallar(motivo, fin);
+            return true;
+        }
+
+        /** Como el UPDATE real: solo cambia las rutas de la fila guardada. */
+        @Override
+        public boolean registrarReportes(UUID uuid, ArchivosReporte archivos) {
+            Ejecucion actual = enBase.get(uuid);
+            if (actual == null) {
+                return false;
+            }
+            actual.registrarReportes(archivos);
             return true;
         }
 

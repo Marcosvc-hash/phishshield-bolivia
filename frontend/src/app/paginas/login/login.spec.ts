@@ -81,4 +81,22 @@ describe('Login', () => {
     expect(boton.disabled).toBe(false);
     expect(pagina().querySelector('.aviso.error')?.textContent).toContain('incorrectos');
   });
+
+  it('muestra el aviso de cuenta bloqueada (423) y el de demasiadas peticiones (429)', async () => {
+    const casos = [
+      { estado: 423, texto: 'Locked', mensaje: 'Demasiados intentos fallidos: la cuenta quedó bloqueada por 15 minutos.' },
+      { estado: 429, texto: 'Too Many Requests', mensaje: 'Demasiadas peticiones desde su conexión. Espere 40 segundos e intente de nuevo.' },
+    ];
+    for (const caso of casos) {
+      fixture.componentInstance.email = 'maria@andina.bo';
+      fixture.componentInstance.contrasena = 'incorrecta';
+      fixture.componentInstance.entrar();
+      http.expectOne('http://localhost:8080/api/auth/login')
+        .flush({ mensaje: caso.mensaje }, { status: caso.estado, statusText: caso.texto });
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(pagina().querySelector('.aviso.error')?.textContent).toContain(caso.mensaje);
+    }
+  });
 });

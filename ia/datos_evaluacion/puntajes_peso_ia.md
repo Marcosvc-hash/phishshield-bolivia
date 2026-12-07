@@ -1,5 +1,10 @@
 # Puntaje final con el indicador IA_MODELO_URL: peso 40, 30 y 0
 
+> **Actualización 2026-12-07:** el peso sigue en 40, pero desde la Etapa 2 una probabilidad de
+> 0,90 o más aporta al menos 40 (mínimo "sospechoso"). La comparación con pesos 45 y 50 y la
+> medición del sistema completo están en [medicion_sistema.md](medicion_sistema.md). Las tablas de
+> abajo son anteriores a ese cambio y a las reglas de V19.
+
 Calculado el 2026-10-12 con el motor real del backend. Se usaron:
 - `AnalizarUrlUseCase`, con las reglas y los pesos leídos de la base: IP 30, sin HTTPS 8,
   typosquatting 45, TLD 12, subdominios 10, lista negra 70, ruta sensible 10.

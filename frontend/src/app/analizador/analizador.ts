@@ -7,11 +7,12 @@ import { Analisis, Veredicto } from '../analisis.model';
 import { AuthService } from '../core/auth/auth.service';
 import { Icono, NombreIcono } from '../core/ui/icono';
 import { MedidorRiesgo } from '../core/ui/medidor-riesgo';
+import { PuntajePipe } from '../core/ui/puntaje';
 import { explicar } from './explicaciones';
 
 @Component({
   selector: 'app-analizador',
-  imports: [CommonModule, FormsModule, Icono, MedidorRiesgo],
+  imports: [CommonModule, FormsModule, Icono, MedidorRiesgo, PuntajePipe],
   templateUrl: './analizador.html',
   styleUrl: './analizador.css'
 })
@@ -19,6 +20,16 @@ export class Analizador implements OnInit {
 
   /** Mismo criterio que el backend: solo http o https, sin espacios. */
   private static readonly FORMATO_URL = /^https?:\/\/\S+$/i;
+  /** Ya trae un esquema: "https://", "ftp://" o "mailto:" (pero no "bnb.com.bo:8443"). */
+  private static readonly CON_ESQUEMA = /^[a-z][a-z0-9+.-]*:(\/\/|(?!\d))/i;
+
+  /**
+   * "bnb.com.bo/login" devuelve "https://bnb.com.bo/login", como hace el
+   * navegador; el backend hace lo mismo. Lo que ya trae esquema queda igual.
+   */
+  static conEsquema(url: string): string {
+    return Analizador.CON_ESQUEMA.test(url) ? url : `https://${url}`;
+  }
 
   /** Enlaces de prueba que se ofrecen debajo del buscador. */
   protected readonly ejemplos = [
@@ -47,18 +58,20 @@ export class Analizador implements OnInit {
   }
 
   analizar(): void {
-    const url = this.url.trim();
+    const escrita = this.url.trim();
 
-    if (url.length === 0) {
+    if (escrita.length === 0) {
       this.error.set('Escriba una URL para analizar.');
       return;
     }
 
+    const url = Analizador.conEsquema(escrita);
     if (!Analizador.FORMATO_URL.test(url)) {
-      this.error.set('La URL debe empezar con http:// o https://, por ejemplo https://ejemplo.com');
+      this.error.set('Solo se analizan enlaces web (http:// o https://), por ejemplo https://ejemplo.com');
       this.resultado.set(null);
       return;
     }
+    this.url = url;   // la persona ve que se agrego https://
 
     this.analizando.set(true);
     this.error.set(null);

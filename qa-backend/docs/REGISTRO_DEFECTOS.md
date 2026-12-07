@@ -18,7 +18,9 @@ función principal da un resultado equivocado), **Media** (una función secundar
 o hay un rodeo), **Baja** (detalle de presentación o de texto).
 
 Estado: **Abierto** → **En corrección** → **Corregido** → **Verificado** (el caso vuelve a
-dar PASS en una ejecución posterior). También **Rechazado** (no era un defecto).
+dar PASS en una ejecución posterior). También **Rechazado** (no era un defecto). Desde
+DEF-005 se usa **Cerrado**: corregido, verificado con ejecuciones nuevas y con la evidencia
+anotada en el propio defecto (fecha, commit y ejecuciones).
 
 | Id | Caso | Severidad | Estado | Resumen |
 |---|---|---|---|---|
@@ -26,7 +28,7 @@ dar PASS en una ejecución posterior). También **Rechazado** (no era un defecto
 | DEF-002 | TC-ROB-002 | Media | **Abierto** (plan para la versión 1.1.0) | El modelo de IA por sí solo no alcanza el recall mínimo (0,78 < 0,80): no reconoce typosquatting |
 | DEF-003 | TC-REG-009 | Alta | Verificado | El Centro de Pruebas quedaba con una ejecución atascada "en curso" si la evidencia traía bytes nulos (PDF) |
 | DEF-004 | Medición de regresión de V16 | Media | Verificado | Falso positivo: desde V16, `www.xangosol.com` (legítimo) sumaba 45 puntos por parecerse a "bancosol" |
-| DEF-005 | Prueba de punta a punta de la separación del TQA | Media | **Abierto** | Descargar un reporte justo al terminar la ejecución pisa el estado del correo, que queda "pendiente" |
+| DEF-005 | Prueba de punta a punta de la separación del TQA | Media | **Cerrado** (2026-12-07, `7567641`) | Descargar un reporte justo al terminar la ejecución pisa el estado del correo, que queda "pendiente" |
 
 ---
 
@@ -230,7 +232,7 @@ y aplicada en `phishshield_qa` y en la base real (respaldo previo `respaldo_ante
 | Cómo se encontró | Prueba de punta a punta de la separación del TQA (Etapa 4, 2026-12-06): un guion de Playwright descargó el PDF en el mismo instante en que terminó la ejecución `aeece66a` (suite E2E) |
 | Encontrado | 2026-12-06, contra `phishshield_tqa` (TQA) y `phishshield_qa` (PhishShield) |
 | Severidad | Media: falla una función secundaria (el registro del estado del correo). La ejecución, sus resultados y los reportes son correctos, pero la pantalla y la base dicen "Pendiente de envío" aunque el envío ya se resolvió (enviado, error o no configurado) |
-| Estado | **Abierto** (no se corrige sin aprobación) |
+| Estado | **Cerrado** (2026-12-07: corregido en el commit `7567641` y verificado con 3 ejecuciones nuevas; ver al final) |
 | Componente | `qa-backend`: `ObtenerReporteUseCase` frente a `PublicarResultadosUseCase` (ya existía en el módulo dentro de PhishShield; no lo causó la separación) |
 
 **Pasos para reproducirlo**
@@ -257,7 +259,7 @@ y hace `ejecuciones.guardar(ejecucion)` con el objeto completo. Si ese guardado 
 del de la publicación, sobrescribe el `estado_correo` (y `correo_enviado_en` o
 `error_correo`) con los valores viejos. Además, los reportes se generan dos veces.
 
-**Propuesta de corrección** (pendiente de aprobación): que `ObtenerReporteUseCase` no guarde la
+**Propuesta de corrección** (aprobada y aplicada el 2026-12-07, ver más abajo): que `ObtenerReporteUseCase` no guarde la
 ejecución entera, sino solo las rutas de los reportes, con un método propio del puerto (por
 ejemplo, `EjecucionRepositoryPort.registrarReportes(id, archivos)`, un `UPDATE` que solo toca
 `ruta_reporte_pdf` y `ruta_reporte_html`). Prueba de regresión: un doble del repositorio en el
@@ -290,3 +292,35 @@ conteo no se confunda:
 Criterio para pasar a *Verificado*: con la corrección aplicada, repetir el paso 3 con el guion
 de Playwright (descarga inmediata) en las suites E2E, Smoke y Sanity, y que las tres queden con
 el estado de correo correcto.
+
+**Corrección (2026-12-07, commit `7567641`, rama `feature/correcciones-defensa`):**
+
+1. `EjecucionRepositoryPort.registrarReportes(uuid, archivos)`: en `EjecucionJdbcAdapter` es un
+   `UPDATE qa_ejecuciones SET ruta_reporte_pdf = :pdf, ruta_reporte_html = :html WHERE uuid_publico = :uuid`.
+   No toca `estado_correo`, `correo_enviado_en` ni `error_correo`.
+2. `ObtenerReporteUseCase` usa ese método en lugar de `guardar(ejecucion)`.
+3. Prueba de regresión `ReportesQaTest.descargar_justo_al_terminar_no_pisa_el_estado_del_correo`:
+   el doble del repositorio entrega a la descarga la copia vieja (sin reportes, correo
+   `pendiente`) y en ese instante deja que la publicación termine. Con el código anterior falla
+   (`expected: <NO_CONFIGURADO> but was: <PENDIENTE>`, comprobado restaurándolo de forma temporal);
+   con la corrección pasa. `qa-backend`: 141 pruebas en verde.
+
+Queda una observación menor, aparte de este defecto: si la descarga llega antes que la
+publicación, los reportes se pueden generar dos veces (los dos procesos escriben los mismos
+archivos). No cambia ningún dato.
+
+**Verificación (2026-12-07, 01:45–01:50, hora de Bolivia):** PhishShield contra `phishshield_qa`
+(`levantar-backend-qa.ps1`) y el TQA con `levantar-qa-backend.ps1 -SinCorreo`. En lugar del guion
+de Playwright se usó uno equivalente por API (la pantalla llama a la misma ruta): consulta la
+ejecución cada 50 ms y, en cuanto deja de estar activa, pide `GET .../reporte.pdf`; 5 s después
+lee la fila en `phishshield_tqa`. En las tres ejecuciones la descarga cayó dentro de la ventana
+del defecto: al detectar el fin, el correo todavía figuraba `pendiente`.
+
+| Suite | Ejecución | Resultado | Correo al detectar el fin | Descarga del PDF | `estado_correo` en la base | Reportes |
+|---|---|---|---|---|---|---|
+| E2E | `4b56bbf3` | aprobada | pendiente | 1 433 734 bytes, 2 725 ms | **no_configurado** | PDF y HTML |
+| Smoke | `6f036631` | aprobada | pendiente | 1 630 808 bytes, 2 291 ms | **no_configurado** | PDF y HTML |
+| Sanity | `30d40b2d` | aprobada | pendiente | 11 302 bytes, 61 ms | **no_configurado** | PDF y HTML |
+
+Antes de la corrección, la misma situación dejaba `estado_correo = pendiente` (ejecución
+`aeece66a`). Estado: **Cerrado**.

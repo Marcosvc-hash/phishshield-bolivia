@@ -74,7 +74,8 @@ public final class Analisis {
                 TipoAnalisis.URL,
                 origen,
                 url.getOriginal(),
-                Sha256.de(url.getOriginal()),
+                // El hash es de la forma normalizada: la cache compara por el.
+                Sha256.de(url.getNormalizada()),
                 url.getHost(),
                 puntaje,
                 indicadores
@@ -128,6 +129,14 @@ public final class Analisis {
         a.fechaAnalisis = fechaAnalisis;
         a.calculadoEn = calculadoEn;
         return a;
+    }
+
+    /**
+     * Si este analisis quedo a nombre de ese usuario. Un analisis anonimo no
+     * es de nadie: ni siquiera quien lo pidio puede probar despues que fue el.
+     */
+    public boolean esDe(Long idUsuarioConsultante) {
+        return idUsuarioConsultante != null && idUsuarioConsultante.equals(idUsuario);
     }
 
     public boolean requiereAlerta() {

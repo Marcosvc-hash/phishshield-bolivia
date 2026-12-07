@@ -1,5 +1,6 @@
 package bo.phishshield.qa.pruebas.domain.port.out;
 
+import bo.phishshield.qa.pruebas.domain.model.ArchivosReporte;
 import bo.phishshield.qa.pruebas.domain.model.Ejecucion;
 import bo.phishshield.qa.pruebas.domain.model.FilaEjecucion;
 import bo.phishshield.qa.shared.domain.model.Pagina;
@@ -38,4 +39,15 @@ public interface EjecucionRepositoryPort {
      * @return true si la marco
      */
     boolean marcarFallida(UUID uuidPublico, String motivo, OffsetDateTime fin);
+
+    /**
+     * Guarda SOLO las rutas de los reportes (ruta_reporte_pdf y
+     * ruta_reporte_html), sin tocar el resto de la ejecucion. Lo usa la
+     * descarga de un reporte que hubo que generar en el momento: si guardara
+     * la ejecucion entera, podria pisar el estado del correo que la
+     * publicacion acababa de guardar (DEF-005).
+     *
+     * @return true si encontro la ejecucion
+     */
+    boolean registrarReportes(UUID uuidPublico, ArchivosReporte archivos);
 }

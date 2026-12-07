@@ -12,7 +12,9 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
-    show-sql: true
+    # Apagado por defecto: imprimir cada SQL llena el log y puede mostrar datos.
+    # Para depurar: JPA_SHOW_SQL=true
+    show-sql: ${JPA_SHOW_SQL:false}
     properties:
       hibernate:
         format_sql: true
@@ -33,3 +35,9 @@ phishshield:
     secreto: ${JWT_SECRET}
     duracion-acceso: 15m
     duracion-refresco: 7d
+  limite-peticiones:
+    # Por IP y por ruta: POST /api/auth/login, /api/auth/registro y
+    # POST /api/analisis sin token. Pasado el limite se responde 429.
+    # herramientas/levantar-backend-qa.ps1 lo sube: las pruebas de carga del
+    # TQA mandan cientos de analisis por minuto desde la misma IP.
+    por-minuto: ${LIMITE_PETICIONES_POR_MINUTO:20}

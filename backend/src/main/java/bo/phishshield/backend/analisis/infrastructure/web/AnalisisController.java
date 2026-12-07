@@ -77,11 +77,23 @@ public class AnalisisController {
                 .toList();
     }
 
+    /**
+     * Publico (cualquiera con el id puede ver el veredicto), pero la URL
+     * completa solo la reciben el dueno del analisis y el ADMIN (N4). Los
+     * demas, con o sin token, reciben el dominio y url = null.
+     */
     @GetMapping("/{uuid}")
-    public ResponseEntity<AnalisisResponse> obtener(@PathVariable UUID uuid) {
+    public ResponseEntity<AnalisisResponse> obtener(@PathVariable UUID uuid,
+                                                    @AuthenticationPrincipal UsuarioActual quien) {
         return analisisRepository.buscarPorUuid(uuid)
-                .map(AnalisisResponse::desde)
+                .map(a -> puedeVerUrlCompleta(quien, a)
+                        ? AnalisisResponse.desde(a)
+                        : AnalisisResponse.desde(a).sinUrlCompleta())
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    static boolean puedeVerUrlCompleta(UsuarioActual quien, Analisis analisis) {
+        return quien != null && (quien.esAdmin() || analisis.esDe(quien.idUsuario()));
     }
 }

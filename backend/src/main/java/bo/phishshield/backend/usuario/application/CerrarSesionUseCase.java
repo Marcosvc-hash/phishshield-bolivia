@@ -31,8 +31,7 @@ public class CerrarSesionUseCase {
             sesionRepository.buscarPorHash(TokenRefresco.hashDe(tokenRefresco))
                     // Solo el dueno puede cerrar su propia sesion
                     .filter(s -> s.idUsuario().equals(quien.idUsuario()))
-                    .filter(s -> !s.revocada())
-                    .ifPresent(s -> sesionRepository.revocar(s.id()));
+                    .ifPresent(s -> sesionRepository.revocarSiVigente(s.id()));
         }
         registroAcceso.registrar(new EventoAcceso(
                 TipoEventoAcceso.LOGOUT, quien.idUsuario(), quien.email(), null, ip, userAgent));

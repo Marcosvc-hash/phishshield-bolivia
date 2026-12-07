@@ -2,6 +2,7 @@ package bo.phishshield.backend.usuario.domain.model;
 
 import bo.phishshield.backend.shared.domain.model.Rol;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -9,6 +10,14 @@ public class Usuario {
 
     /** chk_usuarios_intentos: la columna no admite mas de 100. */
     private static final int MAXIMO_INTENTOS_REGISTRADOS = 100;
+
+    /** Intentos fallidos seguidos que bloquean la cuenta (S3). */
+    public static final int INTENTOS_PARA_BLOQUEAR = 5;
+    /** Cuanto dura el bloqueo temporal. Pasado ese tiempo se puede volver a intentar. */
+    public static final Duration DURACION_BLOQUEO = Duration.ofMinutes(15);
+
+    /** Hasta cuando esta bloqueada la cuenta por intentos fallidos, o null. Columna bloqueado_hasta (V22). */
+    private OffsetDateTime bloqueadoHasta;
 
     private final Long id;
     private final UUID uuidPublico;
@@ -66,6 +75,17 @@ public class Usuario {
         this.creadoEn = creadoEn;
     }
 
+    /** Igual que el constructor de arriba, con el bloqueo temporal leido de la base. */
+    public Usuario(Long id, UUID uuidPublico, Long idEmpresa,
+                   String nombres, String apellidos, String email, String passwordHash,
+                   Rol rol, EstadoUsuario estado, boolean emailVerificado,
+                   int intentosFallidos, OffsetDateTime ultimoLogin, OffsetDateTime creadoEn,
+                   OffsetDateTime bloqueadoHasta) {
+        this(id, uuidPublico, idEmpresa, nombres, apellidos, email, passwordHash, rol, estado,
+                emailVerificado, intentosFallidos, ultimoLogin, creadoEn);
+        this.bloqueadoHasta = bloqueadoHasta;
+    }
+
     /**
      * Usuario que se registra solo: siempre USUARIO, sin empresa y activo.
      * El email queda sin verificar porque todavia no se envian correos.
@@ -108,18 +128,35 @@ public class Usuario {
 
     public void registrarLoginExitoso(OffsetDateTime momento) {
         this.intentosFallidos = 0;
+        this.bloqueadoHasta = null;
         this.ultimoLogin = momento;
     }
 
-    public void registrarLoginFallido() {
+    /**
+     * Cuenta un intento fallido. Al llegar a INTENTOS_PARA_BLOQUEAR seguidos,
+     * la cuenta queda bloqueada DURACION_BLOQUEO y el contador vuelve a 0:
+     * cuando vence el bloqueo hay otros 5 intentos.
+     */
+    public void registrarLoginFallido(OffsetDateTime momento) {
         if (intentosFallidos < MAXIMO_INTENTOS_REGISTRADOS) {
             intentosFallidos++;
         }
+        if (intentosFallidos >= INTENTOS_PARA_BLOQUEAR) {
+            bloqueadoHasta = momento.plus(DURACION_BLOQUEO);
+            intentosFallidos = 0;
+        }
     }
 
+    /** true mientras dure el bloqueo temporal por intentos fallidos. */
+    public boolean estaBloqueado(OffsetDateTime ahora) {
+        return bloqueadoHasta != null && bloqueadoHasta.isAfter(ahora);
+    }
+
+    /** Reactivar desde el panel tambien levanta el bloqueo temporal. */
     public void activar() {
         this.estado = EstadoUsuario.ACTIVO;
         this.intentosFallidos = 0;
+        this.bloqueadoHasta = null;
     }
 
     public void desactivar() {
@@ -145,4 +182,5 @@ public class Usuario {
     public int getIntentosFallidos() { return intentosFallidos; }
     public OffsetDateTime getUltimoLogin() { return ultimoLogin; }
     public OffsetDateTime getCreadoEn() { return creadoEn; }
+    public OffsetDateTime getBloqueadoHasta() { return bloqueadoHasta; }
 }

@@ -17,6 +17,7 @@ cifras completas en [reporte_metricas.md](reporte_metricas.md).
 | `tests/` | Pruebas con pytest | sí |
 | `datos_evaluacion/bolivia.csv` | 44 URL bolivianas etiquetadas a mano (1 = phishing) | sí |
 | `datos_evaluacion/bolivia_resultados.csv` | Predicciones del modelo sobre ese conjunto | sí |
+| `medir_sistema.py` | Mide el **sistema completo** (reglas + IA) por la API de PhishShield; resultados en `datos_evaluacion/sistema_<fase>.csv` y análisis en `datos_evaluacion/medicion_sistema.md` | sí |
 | `modelos/1.0.0/metadata.json` | Versión, hash del dataset, umbral y métricas | sí |
 | `datos/` | Dataset descargado (~57 MB) | **no** (se regenera) |
 | `modelos/1.0.0/modelo.joblib` | Modelo entrenado | **no** (se regenera) |

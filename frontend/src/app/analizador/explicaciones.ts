@@ -58,6 +58,30 @@ export const EXPLICACIONES: Readonly<Record<string, Explicacion>> = {
       'que intentan robar credenciales.',
     icono: 'llave',
   },
+  URL_HOSTING_MARCA: {
+    titulo: 'Página gratuita que usa el nombre de una entidad',
+    explicacion: 'El sitio está en un servicio de páginas gratuitas (como Netlify, Blogspot o Google Sites) y ' +
+      'usa el nombre de un banco o una entidad. Las entidades no publican su banca en esos servicios.',
+    icono: 'copia',
+  },
+  URL_USERINFO: {
+    titulo: 'Esconde el sitio real detrás de una @',
+    explicacion: 'Lo que va antes de la @ no importa: el navegador abre el sitio que va después. Es un truco ' +
+      'para que el enlace empiece con el nombre de un banco.',
+    icono: 'alerta',
+  },
+  URL_HOMOGLIFO: {
+    titulo: 'Letras que parecen iguales pero no lo son',
+    explicacion: 'El nombre usa letras de otro alfabeto (por ejemplo, cirílico) que a simple vista se ven como ' +
+      'las nuestras. Lleva a un sitio distinto del que parece.',
+    icono: 'ojo',
+  },
+  URL_ACORTADOR: {
+    titulo: 'Enlace acortado',
+    explicacion: 'Es un enlace corto (como bit.ly) que no deja ver a qué sitio lleva. No siempre es fraude, ' +
+      'pero conviene desconfiar si le pide datos.',
+    icono: 'enlace',
+  },
   IA_MODELO_URL: {
     titulo: 'Detectado por inteligencia artificial',
     explicacion: 'El modelo de inteligencia artificial detectó patrones típicos de sitios de phishing en el ' +

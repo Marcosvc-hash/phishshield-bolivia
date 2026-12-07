@@ -50,6 +50,16 @@ public record AnalisisResponse(
                         .toList());
     }
 
+    /**
+     * La misma respuesta sin la URL completa (N4): queda el dominio. Una URL
+     * puede llevar en la ruta o en la query un token, un correo o un codigo
+     * de quien la analizo, y GET /api/analisis/{id} es publico.
+     */
+    public AnalisisResponse sinUrlCompleta() {
+        return new AnalisisResponse(id, null, dominio, tipo, origen, resultado, nivelRiesgo,
+                requiereAlerta, tiempoMs, fechaAnalisis, indicadores);
+    }
+
     private static OffsetDateTime enZonaLocal(OffsetDateTime fecha) {
         return fecha == null ? null : fecha.atZoneSameInstant(ZONA).toOffsetDateTime();
     }

@@ -28,6 +28,25 @@ class IndicadorIaTest {
     }
 
     @Test
+    void desde_090_el_aporte_es_como_minimo_40() {
+        assertEquals(new BigDecimal("40.00"), IndicadorIa.desde(prediccion("0.90"), PESO).orElseThrow().aporte());
+        assertEquals(new BigDecimal("40.00"), IndicadorIa.desde(prediccion("0.98"), PESO).orElseThrow().aporte());
+        assertEquals(new BigDecimal("35.96"), IndicadorIa.desde(prediccion("0.899"), PESO).orElseThrow().aporte());
+    }
+
+    @Test
+    void el_piso_no_baja_un_aporte_mayor() {
+        assertEquals(new BigDecimal("47.50"),
+                IndicadorIa.desde(prediccion("0.95"), new BigDecimal("50")).orElseThrow().aporte());
+    }
+
+    @Test
+    void sin_peso_no_hay_piso() {
+        assertEquals(new BigDecimal("0.00"), IndicadorIa.desde(prediccion("0.99"), null).orElseThrow().aporte());
+        assertEquals(new BigDecimal("0.00"), IndicadorIa.desde(prediccion("0.99"), BigDecimal.ZERO).orElseThrow().aporte());
+    }
+
+    @Test
     void justo_en_el_umbral_si_aporta() {
         assertTrue(IndicadorIa.desde(prediccion("0.5527"), PESO).isPresent());
         assertTrue(IndicadorIa.desde(prediccion("0.5526"), PESO).isEmpty());

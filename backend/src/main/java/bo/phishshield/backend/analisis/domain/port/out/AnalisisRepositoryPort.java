@@ -25,6 +25,12 @@ public interface AnalisisRepositoryPort {
     /** Busca el analisis mas reciente del mismo contenido, para no recalcular. */
     Optional<Analisis> buscarPorHash(String contenidoHash);
 
+    /**
+     * El analisis mas reciente del mismo contenido pedido por este solicitante
+     * (mismo usuario y misma empresa; null y null es el visitante anonimo).
+     */
+    Optional<Analisis> buscarPorHashDe(String contenidoHash, Long idUsuario, Long idEmpresa);
+
     Optional<Analisis> buscarPorUuid(UUID uuidPublico);
 
     List<Analisis> listarUltimos(int limite);

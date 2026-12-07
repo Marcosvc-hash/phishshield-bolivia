@@ -58,6 +58,10 @@ public class UsuarioEntity {
     @Column(name = "ultimo_login")
     private OffsetDateTime ultimoLogin;
 
+    /** Bloqueo temporal por intentos fallidos (V22). */
+    @Column(name = "bloqueado_hasta")
+    private OffsetDateTime bloqueadoHasta;
+
     @Column(name = "creado_en", nullable = false)
     private OffsetDateTime creadoEn;
 

@@ -157,7 +157,7 @@
                   <td data-etiqueta="Riesgo">
                     <span class="riesgo">
                       <span class="riesgo-barra" [class]="a.resultado"><span [style.width.%]="a.nivelRiesgo"></span></span>
-                      {{ a.nivelRiesgo | number: '1.0-0' }}
+                      {{ a.nivelRiesgo | puntaje }}
                     </span>
                   </td>
                   <td data-etiqueta="Usuario" class="usuario" [title]="a.usuario ?? 'anónimo'">{{ a.usuario ?? 'anónimo' }}</td>
@@ -190,7 +190,7 @@
                 <td data-etiqueta="Empresa"><strong>{{ e.empresa }}</strong></td>
                 <td data-etiqueta="Análisis" class="derecha numero">{{ e.totalAnalisis | number }}</td>
                 <td data-etiqueta="Phishing" class="derecha numero">{{ e.totalPhishing | number }}</td>
-                <td data-etiqueta="Riesgo promedio" class="derecha numero">{{ e.riesgoPromedio === null ? '—' : (e.riesgoPromedio | number: '1.0-1') }}</td>
+                <td data-etiqueta="Riesgo promedio" class="derecha numero">{{ e.riesgoPromedio === null ? '—' : (e.riesgoPromedio | puntaje) }}</td>
                 <td data-etiqueta="Último análisis" class="fecha">{{ e.ultimoAnalisis ? (e.ultimoAnalisis | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
               </tr>
             }

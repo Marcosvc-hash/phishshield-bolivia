@@ -13,8 +13,8 @@ Proyecto universitario — La Paz, Bolivia, 2026.
 |---|---|---|
 | Hito 1 | Documento de avance: problema, objetivos, alcance | Completado |
 | Hito 2 | Arquitectura definida + diseño de base de datos | Completado |
-| Hito 3 | Primera presentación funcional (backend + frontend + IA base) | En curso: análisis de URL por reglas y modelo de IA, autenticación con JWT y panel de administración funcionando |
-| Hito 4 | Sistema integrado listo para demo | Pendiente |
+| Hito 3 | Primera presentación funcional (backend + frontend + IA base) | Completado: análisis de URL por reglas y modelo de IA, autenticación con JWT, panel de administración y reportes por empresa |
+| Hito 4 | Sistema integrado listo para demo | En curso (diciembre de 2026): centro de pruebas separado como PhishShield TQA, 4 reglas de URL nuevas medidas antes y después, bloqueo de cuentas y límite de peticiones |
 
 ---
 
@@ -94,8 +94,9 @@ Get-Content database\migraciones\V4__ajuste_reglas_y_lista_blanca.sql | docker e
 ```
 
 Se aplican en orden y son idempotentes: ejecutarlas dos veces no hace daño. La
-lista completa (hasta V18; V18 borra las tablas `qa_*` y se aplica solo con autorización) y el comando de cada una están en
-[`database/README.md`](database/README.md).
+lista completa y el comando de cada una están en [`database/README.md`](database/README.md).
+V18 (tablas `qa_*`) y V21 (módulo educativo) borran tablas: antes de aplicarlas, respaldo con
+`pg_dump`. Después de todas, cualquier base queda con las mismas 13 tablas.
 
 ### 3. Servicio de IA (puerto 8000)
 
@@ -209,17 +210,22 @@ Detalle en [`qa-backend/README.md`](qa-backend/README.md) y
   las pruebas del backend de PhishShield (sin `contextLoads`, que necesita PostgreSQL), las del
   frontend y su build, las del modelo de IA y, en jobs aparte, las de `qa-backend` y las de
   `qa-frontend` con su build.
-- **Pruebas y cobertura** (JaCoCo, `.\mvnw.cmd test` completo, al 06/12/2026):
+- **Pruebas y cobertura** (JaCoCo, `.\mvnw.cmd test` completo, al 07/12/2026):
 
   | Sistema | Pruebas | Cobertura de líneas | Cobertura de ramas |
   |---|---:|---:|---:|
-  | PhishShield backend | 254 | 59,4 % (1 770 / 2 980) | 62,2 % |
-  | PhishShield frontend | 99 (Vitest) + build | — | — |
+  | PhishShield backend | 331 | 63,3 % (2 087 / 3 298) | 68,7 % |
+  | PhishShield frontend | 106 (Vitest) + build | — | — |
   | Modelo de IA | 24 (pytest) | — | — |
-  | PhishShield TQA backend | 141 | 70,7 % (1 917 / 2 711) | 60,0 % |
+  | PhishShield TQA backend | 142 | 70,6 % (1 917 / 2 716) | 59,9 % |
   | PhishShield TQA frontend | 50 (Vitest) + build | — | — |
 
-  Antes de la separación, el backend único tenía 376 pruebas y 63,9 % de líneas.
+  El 06/12/2026, tras la separación, el backend tenía 254 pruebas y 59,4 % de líneas.
+- **Detección del sistema completo** (reglas + IA, por la API): 26 de 26 ataques detectados y
+  0 falsos positivos sobre 63 URL legítimas; antes de las reglas de V19, 20 de 26. Detalle y
+  advertencias en [`ia/datos_evaluacion/medicion_sistema.md`](ia/datos_evaluacion/medicion_sistema.md).
+- **Suites del TQA** (07/12/2026, contra `phishshield_qa`): Smoke 6/6, Sanity 3/3, E2E 1/1 y
+  Robustez 2/2 (TC-ROB-001 con 90 URL: precisión y recall 1,00).
 
 ---
 
