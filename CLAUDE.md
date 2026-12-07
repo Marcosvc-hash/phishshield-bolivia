@@ -36,7 +36,7 @@ y no tiene experiencia previa en Java: respóndele en español sencillo.
 - `backend/`: Spring Boot 4.1 + Java 25, Maven Wrapper (`mvnw.cmd`).
 - `frontend/`: Angular 22 + TypeScript 6, pruebas con Vitest.
 - `database/`: PostgreSQL 18 en Docker (contenedor `phishshield-db`).
-  - `initdb/01_schema.sql` (15 tablas), `initdb/02_seed.sql` e `initdb/03_vistas_panel_admin.sql`
+  - `initdb/01_schema.sql` (13 tablas; sin educación desde V21), `initdb/02_seed.sql` e `initdb/03_vistas_panel_admin.sql`
     (vistas del panel, igual que V8): solo corren con el volumen vacío. `04_qa.sql` se quitó al
     separar el centro de pruebas (2026-12-06).
   - `migraciones/V<n>__*.sql`: cambios para bases que ya existen.
@@ -65,16 +65,31 @@ Otros puntos del diseño:
 - Motor de URL:
   - Los pesos se leen de la tabla `reglas_deteccion`.
   - Una regla en Java sin fila en la base aporta 0 puntos. `VerificacionReglasAlArrancar` lo avisa con un `WARN` al arrancar.
-  - Las reglas sin estado van en `AnalisisConfig.reglasUrlBase()`. Typosquatting y lista negra se arman en cada ejecución dentro de `AnalizarUrlUseCase`.
-  - Umbrales: sospechoso desde 40, phishing desde 70.
+  - Las reglas sin estado van en `AnalisisConfig.reglasUrlBase()`. Typosquatting, hosting con marca y lista negra se arman en cada ejecución dentro de `AnalizarUrlUseCase`.
+  - Reglas activas (V19, 2026-12-07): IP literal 30 (también decimal, hexadecimal, octal e IPv6, vía `DireccionIp`),
+    sin HTTPS 8, typosquatting 45, TLD 12, subdominios 10, lista negra 70, ruta sensible 10,
+    `URL_HOSTING_MARCA` 50, `URL_USERINFO` 45, `URL_HOMOGLIFO` 40, `URL_ACORTADOR` 15 e IA 40.
+    Las 7 reglas sin código (`TXT_*`, `MAIL_*`, `IMG_LOGO_ALTERADO`, `URL_DOMINIO_NUEVO`) están inactivas (V21).
+  - `UrlAnalizada`: antepone `https://` si falta el esquema (exige un punto en el host), convierte
+    dominios Unicode con `IDN.toASCII`, separa userinfo y puerto, y da `getNormalizada()` (la caché y
+    la IA usan esa forma). Los sufijos públicos y los hosting gratuitos están en `SufijosPublicos`
+    (lista propia, sin Guava).
+  - Medición del sistema completo: `ia/medir_sistema.py` (por la API) y `ia/datos_evaluacion/medicion_sistema.md`
+    (20/26 → 26/26 detectadas, 0 FP; el conjunto no es independiente de las reglas).
+  - Umbrales: sospechoso desde 40, phishing desde 70. El frontend muestra el puntaje con un
+    decimal truncado (pipe `puntaje`): 69,64 se ve 69,6.
   - La caché de análisis dura 24 h, pero un análisis anterior al último cambio de listas
     (filas `DOMINIO_*` en `auditoria`, vía `CambiosListasPort`) ya no se reutiliza.
   - Si la caché la pide otro usuario u otra empresa, se guarda una fila nueva a su nombre con
     los indicadores copiados (`Analisis.reutilizando`), con su propia alerta si no es segura. La
     vigencia se mide desde `calculado_en` (V11), para que una copia no la renueve.
+  - La caché busca primero la fila del mismo solicitante (`buscarPorHashDe`; A-B-A deja 2 filas)
+    y el hash es de la URL normalizada. Los 4 análisis de ejemplo de la semilla tienen más de 30
+    días y `calculado_en` lleno (V20): nunca se reutilizan.
 - Modelo de IA (`ia/`, ver `ia/FICHA_MODELO.md`):
   - Solo mira el host: PhiUSIIL tiene sesgos de ruta y https (las legítimas no tienen ruta) y de IP (todas phishing).
   - Indicador `IA_MODELO_URL`: aporte = probabilidad × peso (40), solo si supera el umbral del modelo.
+    Desde una probabilidad de 0,90 el aporte es como mínimo 40 (piso; elegido frente a pesos 45 y 50).
   - No se consulta para IP literales ni para dominios de la lista blanca (comparación exacta por dominio registrable).
   - Si el servicio no responde en 2 s, el análisis sigue solo con las reglas.
   - El dataset y `modelo.joblib` no van a git; se regeneran con `descargar_datos.py` y `entrenar.py`.
@@ -88,7 +103,17 @@ Otros puntos del diseño:
   - En cada petición, `JwtUsuarioActualConverter` relee al usuario de la base, así que el rol y
     el estado del token no se usan para decidir permisos.
   - Tokens: el JWT dura 15 min. El de refresco es aleatorio, dura 7 días, se rota en cada uso y
-    en `sesiones` solo se guarda su SHA-256.
+    en `sesiones` solo se guarda su SHA-256. La revocación es atómica
+    (`UPDATE … WHERE id = ? AND NOT revocada`); si llega un refresco ya revocado, o si otra petición
+    ganó la revocación, se revocan todas las sesiones del usuario.
+  - Bloqueo temporal: 5 contraseñas incorrectas seguidas bloquean la cuenta 15 min
+    (`usuarios.bloqueado_hasta`, V22); el login responde 423 con `Retry-After`. Con un email
+    inexistente se compara contra un hash BCrypt de relleno (`hashDeRelleno`).
+  - Límite por IP en memoria (`LimitePeticionesFilter`): 20 por minuto por ruta para
+    `POST /api/auth/login`, `/api/auth/registro` y `POST /api/analisis` sin token; luego 429.
+    `LIMITE_PETICIONES_POR_MINUTO` lo cambia; `levantar-backend-qa.ps1` lo pone en 100000.
+  - `GET /api/analisis/{id}` sin token (o de otro usuario) devuelve el dominio y `url = null`; la
+    URL completa solo para el dueño o el ADMIN.
   - Los accesos (`LOGIN_EXITOSO`, `LOGIN_FALLIDO`, `LOGOUT`) se escriben en `auditoria`.
   - Las acciones administrativas también (`shared/domain/port/out/AuditoriaPort`, acciones en
     `AccionAuditoria`). Si falla la escritura: `log.warn` y la acción no se deshace.
@@ -174,16 +199,23 @@ y `qa-frontend/README.md`.
   `crear-usuario-qa.ps1`), `QA_IA_URL`, `QA_AMBIENTE`, `QA_EVIDENCIAS_DIR`, `QA_DB_*`. Opcionales:
   `MAIL_*` (correo) y `ANTHROPIC_API_KEY`, `QA_IA_MODELO` (asistente). **Nunca mostrar ni commitear
   `QA_ADMIN_HASH`, `QA_ADMIN_CONTRASENA_INICIAL`, `QA_JWT_SECRET`, `QA_TEST_PASSWORD`,
-  `MAIL_PASSWORD` ni `ANTHROPIC_API_KEY`.** `backend/.env` ya no lleva variables QA.
+  `MAIL_PASSWORD` ni `ANTHROPIC_API_KEY`.** El backend ya no usa variables QA, pero el `backend/.env`
+  local de esta máquina todavía tiene `QA_*` y `MAIL_*` de antes de la separación (pendiente: que el
+  usuario los quite; no se tocan por tener secretos).
 - **Cobertura:** `.\mvnw.cmd test` genera `target/site/jacoco/index.html` en `backend/` y en
-  `qa-backend/`. Al 2026-12-06: PhishShield 254 pruebas, 59,4 % de líneas; TQA 141 pruebas, 70,7 %.
+  `qa-backend/`. Al 2026-12-07: PhishShield 331 pruebas, 63,3 % de líneas (68,7 % de ramas);
+  TQA 142 pruebas, 70,6 %. Frontend 106, qa-frontend 50, IA 24 (pytest muestra 1 advertencia de
+  Starlette por `httpx`, de una dependencia).
 - **CI:** `.github/workflows/ci.yml` corre, para `backend/` y `qa-backend/`, `mvnw test -Dtest='*Test'`
   (así quedan fuera `contextLoads` y los casos falsos del ejecutor); `npm test` y `npm run build` en
   `frontend/` y `qa-frontend/`; y `pytest` en `ia/`.
 
 ## Migraciones
 
-- Van numeradas (`V2`, `V3`, `V4`…), son idempotentes (`ON CONFLICT DO NOTHING`, `UPDATE … WHERE`) y nunca borran datos.
+- Van numeradas (`V2`, `V3`, `V4`…), son idempotentes (`ON CONFLICT DO NOTHING`, `UPDATE … WHERE`) y nunca borran datos
+  (excepciones autorizadas: V18 y V21, que borran tablas; siempre con respaldo previo).
+- Se prueban antes en una base temporal `prueba_*` (copia con `pg_dump | pg_restore` o instalación
+  nueva desde `initdb/`) y después se aplican a `phishshield_qa` y a `phishshield`.
 - Todo cambio de datos se escribe en dos lugares: en `02_seed.sql` y en una migración nueva. La tabla de migraciones de `database/README.md` también se actualiza.
 - Los archivos de migración van **solo en ASCII**: PowerShell 5.1 convierte los acentos en `?` al pasarlos por la tubería.
 - Cómo aplicarlas en PowerShell, que no admite `<` (desde la raíz del repo):
@@ -205,7 +237,8 @@ y `qa-frontend/README.md`.
 - **V10 y V11 aplicadas en la base real (2026-11-16)**. Antes de V11 se guardó
   `respaldo_antes_v11.dump` (mismo lugar). Sin V11 el backend no arranca (`ddl-auto: validate`).
 - **V12 aplicada en la base real (2026-11-17)**, con respaldo previo en `respaldo_antes_v12.dump`.
-- **La base real tiene 19 tablas**: 13 de `01_schema.sql` (faltan las de educación) + 6 `qa_*`.
+- **La base real tiene 13 tablas** desde el 2026-12-07, igual que una instalación nueva y que
+  `phishshield_qa` (comparado: 370 objetos de esquema iguales).
 - **Base `phishshield_qa`** (mismo contenedor, creada el 2026-11-17): la base de PhishShield que
   prueba el TQA, para no ensuciar la real. Se levanta el backend contra ella con
   `backend\herramientas\levantar-backend-qa.ps1` (pone `DB_URL`). Cómo recrearla: `database/README.md`.
@@ -213,11 +246,11 @@ y `qa-frontend/README.md`.
 - **Base `phishshield_tqa`** (mismo contenedor, creada el 2026-12-06): la del TQA. Datos copiados de
   `phishshield_qa` (61 ejecuciones) más las 2 de `phishshield`; conteos en
   `qa-backend/database/README.md`. Respaldos previos: `C:\respaldos-phishshield\*-antes-qa-separado-20261206-2258.dump`.
-- **V18 (`V18__quitar_modulo_qa.sql`) está preparada y NO aplicada**: borra las 6 tablas `qa_*` de
-  `phishshield` y `phishshield_qa`. Es la única migración que borra datos; aplicarla solo con
-  autorización y respaldo previo. Mientras no se aplique, la base real sigue con 19 tablas.
-- La migración de `feature/quitar-educacion` ya no puede ser V12: renumerarla al fusionar (de V13 a
-  V18 también están ocupadas).
+- **V18 aplicada (2026-12-07)** en `phishshield` y `phishshield_qa` (respaldos
+  `C:\respaldos-phishshield\*-antes-v18-20261207-0035.dump`): las tablas `qa_*` solo viven en `phishshield_tqa`.
+- **V19 a V22 aplicadas (2026-12-07)** en `phishshield_qa` y en `phishshield` (respaldo de la real:
+  `phishshield-antes-v19-v22-20261207-0138.dump`). Sin V22 el backend no arranca (`ddl-auto: validate`).
+- La rama `feature/quitar-educacion` quedó obsoleta: V21 hace lo mismo. No se fusiona.
 - **V13 a V17 aplicadas en la base real y en `phishshield_qa` (2026-11-24)**, con respaldos previos
   `respaldo_antes_v13.dump`, `_v16` y `_v17` (raíz del repo, ignorados). Todos los `.dump` tienen
   además una copia en `C:\respaldos-phishshield`.
@@ -227,18 +260,24 @@ y `qa-frontend/README.md`.
   `qa-backend\herramientas\crear-usuario-qa.ps1`); su contraseña está en `qa-backend\.env`.
 - **Administrador del TQA `tqa.admin@phishshield.bo`**: solo existe en `qa-backend\.env`
   (`QA_ADMIN_HASH`); su contraseña inicial está en `QA_ADMIN_CONTRASENA_INICIAL` del mismo archivo.
-- **Carrera conocida en el TQA (DEF-005, abierto)** (anterior a la separación, sin corregir): descargar un reporte justo
-  cuando termina la ejecución deja `estado_correo = pendiente` (`ObtenerReporteUseCase` guarda la
-  ejecución entera). Es **DEF-005**, abierto: ver `qa-backend/docs/REGISTRO_DEFECTOS.md`.
+- **DEF-005 cerrado (2026-12-07, `7567641`)**: `ObtenerReporteUseCase` solo guarda las rutas de los
+  reportes (`registrarReportes`), así que descargar un reporte al terminar ya no pisa `estado_correo`.
+- **Límite por IP y pruebas en vivo:** con el valor normal (20 por minuto) un guion que analice
+  muchas URL sin token recibe 429. Para el TQA usar `levantar-backend-qa.ps1` (lo sube); para
+  probar el límite, levantar el backend sin `LIMITE_PETICIONES_POR_MINUTO`.
+- **Lote de robustez del TQA:** 90 URL (10 casos difíciles agregados el 2026-12-07).
+- **Usuarios de prueba en `phishshield_qa`:** `prueba.s3.etapa4-20261207@phishshield.bo` (quedó
+  bloqueado 15 min) y `prueba.s5.etapa4-20261207@phishshield.bo`, de la prueba en vivo de S3/S5.
 - **Playwright:** Chromium se descarga una vez (`com.microsoft.playwright.CLI install chromium`) en
   `%LOCALAPPDATA%\ms-playwright`. Un `Playwright.create()` sin `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`
   descarga además Firefox y WebKit.
 - **Presupuesto de CSS:** Angular avisa si el CSS de un componente pasa de 4 kB; en el Centro de
   Pruebas (hoy `qa-frontend`) se resolvió separando `detalle-caso.ts`, no subiendo el límite.
 - **Defectos** encontrados por el Centro de Pruebas: DEF-002 (el modelo solo no detecta
-  typosquatting) sigue abierto, con plan para el modelo 1.1.0. DEF-001 (BancoSol, V16), DEF-003
-  (evidencia binaria) y DEF-004 (falso positivo de `xangosol.com`, V17) están verificados. Ver
-  `qa-backend/docs/REGISTRO_DEFECTOS.md`; no se corrigen sin aprobación.
+  typosquatting) sigue abierto, con plan para el modelo 1.1.0 (con el lote de 90 URL, TC-ROB-002
+  da recall 0,81 y pasa, pero por el cambio de lote, no del modelo). DEF-001 (BancoSol, V16), DEF-003
+  (evidencia binaria) y DEF-004 (falso positivo de `xangosol.com`, V17) están verificados y DEF-005
+  cerrado. Ver `qa-backend/docs/REGISTRO_DEFECTOS.md`; no se corrigen sin aprobación.
 - **`maria.quispe@andina.bo` (ADMIN_EMPRESA)** tiene una contraseña de prueba solo en
   `phishshield_qa` (2026-11-24); se le dio al usuario en el chat y no está en ningún archivo.
 - **Asistente de IA del Centro de Pruebas:** probado solo con pruebas automáticas; la prueba con la
