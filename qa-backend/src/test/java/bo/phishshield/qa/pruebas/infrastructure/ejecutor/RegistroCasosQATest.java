@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Los casos programados deben coincidir con el catalogo de la base
- * (database/initdb/04_qa.sql): un @CasoQA con un codigo que no existe en
+ * (qa-backend/database/initdb/02_semilla.sql): un @CasoQA con un codigo que no existe en
  * qa_casos nunca se podria ejecutar.
  */
 class RegistroCasosQATest {
@@ -25,7 +25,7 @@ class RegistroCasosQATest {
 
     /** codigo -> herramienta (api, ui, carga, modelo), leido del script del catalogo. */
     private static Map<String, String> catalogo() throws IOException {
-        String sql = Files.readString(Path.of("..", "database", "initdb", "04_qa.sql"), StandardCharsets.UTF_8);
+        String sql = Files.readString(Path.of("database", "initdb", "02_semilla.sql"), StandardCharsets.UTF_8);
         Map<String, String> casos = new TreeMap<>();
         Matcher m = FILA_CATALOGO.matcher(sql);
         while (m.find()) {
@@ -40,7 +40,7 @@ class RegistroCasosQATest {
         assertEquals(28, catalogo.size(), "El catálogo tiene 28 casos");
 
         for (String codigo : new RegistroCasosQA().codigos()) {
-            assertTrue(catalogo.containsKey(codigo), codigo + " no existe en 04_qa.sql");
+            assertTrue(catalogo.containsKey(codigo), codigo + " no existe en 02_semilla.sql");
         }
     }
 
