@@ -242,3 +242,13 @@ instante en que termina la ejecución, `ObtenerReporteUseCase` guarda la ejecuci
 pisa `estado_correo`, que queda en "pendiente". Registrado como **DEF-005** (`REGISTRO_DEFECTOS.md`): de las 16 ejecuciones con `pendiente`, solo `aeece66a` se debe a esto; las otras 15 son anteriores al envío de correo o una interrumpida (corrección del 2026-12-07).
 Propuesta: que el caso de uso guarde solo las rutas de los reportes con un método propio del
 puerto, en lugar de `guardar(ejecucion)`.
+
+## 8. Correcciones para la defensa (2026-12-07, rama `feature/correcciones-defensa`)
+
+| Qué | Detalle |
+|---|---|
+| PR #10 | Fusionado a `main` (merge commit `d9b5ddc`) |
+| V18 aplicada | En `phishshield` (19 → 13 tablas) y `phishshield_qa`, con respaldo previo `*-antes-v18-20261207-0035.dump`. Las tablas `qa_*` ya solo viven en `phishshield_tqa` |
+| Lote de robustez | 10 URL nuevas (hosting gratuito con marca, arroba antes del host, acortador, IP en decimal, homoglifos, sin esquema): de 80 a 90, en `phishshield_tqa` y en `02_semilla.sql`. TC-ROB-001 con las reglas nuevas de PhishShield (V19): precisión 1,00 y recall 1,00 |
+| DEF-005 | **Cerrado**: `ObtenerReporteUseCase` solo guarda las rutas de los reportes (commit `7567641`); verificado con E2E, Smoke y Sanity descargando el PDF al instante (`REGISTRO_DEFECTOS.md`) |
+| Entorno de QA | `levantar-backend-qa.ps1` sube el límite de peticiones por IP de PhishShield (`LIMITE_PETICIONES_POR_MINUTO=100000`): con el valor normal (20 por minuto) las suites de carga medirían el limitador |
