@@ -1,5 +1,12 @@
 # Plan de pruebas — PhishShield Bolivia
 
+> **Nota (2026-12-06):** este documento se escribió cuando el Centro de Pruebas era un módulo
+> dentro de PhishShield. Desde el 2026-12-06 es un sistema aparte, **PhishShield TQA**
+> (`qa-backend/` + `qa-frontend/`, base `phishshield_tqa`). Las rutas antiguas se conservan como
+> registro histórico. Equivalencias: `backend/.../qa` → `qa-backend/.../pruebas`; `/api/admin/qa` →
+> `/api/qa` en el puerto 8090; pantalla `/admin/qa` → `http://localhost:4300`; `QA_PERMITIR_BASE_REAL` →
+> `QA_URLS_PERMITIDAS`; variables en `qa-backend/.env`. Ver `qa-backend/README.md`.
+
 Materia: Testing y Aseguramiento de la Calidad. Versión 1.0 (2026-11-24).
 Estructura basada en IEEE 829 / ISO/IEC/IEEE 29119-3, simplificada para un proyecto académico.
 
@@ -96,7 +103,7 @@ El asistente de IA (opcional) puede explicar un FAIL, pero **nunca decide** el e
 de carga. El ejecutor se niega a correr si el backend está conectado a una base que no sea `*_qa`
 o `prueba_*` (salvo `QA_PERMITIR_BASE_REAL=true`).
 
-Cómo levantar el entorno: ver `docs/qa/PROGRESO_QA.md`, sección "Cómo levantar el entorno de pruebas".
+Cómo levantar el entorno: ver `qa-backend/docs/PROGRESO_QA.md`, sección "Cómo levantar el entorno de pruebas".
 
 ## 6. Criterios
 

@@ -1,5 +1,12 @@
 # Registro de defectos — PhishShield Bolivia
 
+> **Nota (2026-12-06):** este documento se escribió cuando el Centro de Pruebas era un módulo
+> dentro de PhishShield. Desde el 2026-12-06 es un sistema aparte, **PhishShield TQA**
+> (`qa-backend/` + `qa-frontend/`, base `phishshield_tqa`). Las rutas antiguas se conservan como
+> registro histórico. Equivalencias: `backend/.../qa` → `qa-backend/.../pruebas`; `/api/admin/qa` →
+> `/api/qa` en el puerto 8090; pantalla `/admin/qa` → `http://localhost:4300`; `QA_PERMITIR_BASE_REAL` →
+> `QA_URLS_PERMITIDAS`; variables en `qa-backend/.env`. Ver `qa-backend/README.md`.
+
 Defectos reales del sistema encontrados por el Centro de Pruebas QA. Un defecto se
 registra cuando un caso da **FAIL funcional** y, al revisar la evidencia, la causa es
 PhishShield (no la prueba ni el entorno). También se registran los defectos que aparecen

@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Cuerpo de POST /api/admin/qa/ejecuciones. Dos formas:
+ * Cuerpo de POST /api/qa/ejecuciones. Dos formas:
  *
  *   {"suite": "smoke"}                                     la suite completa
  *   {"codigos": ["TC-SAN-001", "TC-SAN-003"]}              casos marcados (todos de una suite)

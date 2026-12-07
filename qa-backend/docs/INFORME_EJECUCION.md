@@ -1,5 +1,12 @@
 # Informe de ejecución — PhishShield Bolivia
 
+> **Nota (2026-12-06):** este documento se escribió cuando el Centro de Pruebas era un módulo
+> dentro de PhishShield. Desde el 2026-12-06 es un sistema aparte, **PhishShield TQA**
+> (`qa-backend/` + `qa-frontend/`, base `phishshield_tqa`). Las rutas antiguas se conservan como
+> registro histórico. Equivalencias: `backend/.../qa` → `qa-backend/.../pruebas`; `/api/admin/qa` →
+> `/api/qa` en el puerto 8090; pantalla `/admin/qa` → `http://localhost:4300`; `QA_PERMITIR_BASE_REAL` →
+> `QA_URLS_PERMITIDAS`; variables en `qa-backend/.env`. Ver `qa-backend/README.md`.
+
 Ejecución completa de las 9 suites del Centro de Pruebas QA, una tras otra, el **2026-11-24
 entre las 14:10 y las 14:13** (hora de Bolivia), contra la base `phishshield_qa`, con el
 catálogo de **28 casos**. Es la corrida de regresión final del módulo TQA, **después de V16

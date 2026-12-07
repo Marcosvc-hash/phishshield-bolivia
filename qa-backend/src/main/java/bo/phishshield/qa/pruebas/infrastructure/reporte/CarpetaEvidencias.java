@@ -8,7 +8,7 @@ import java.util.UUID;
 
 /**
  * La carpeta donde se guardan las evidencias y los reportes
- * (QA_EVIDENCIAS_DIR, por defecto backend/qa-evidencias, ignorada por git).
+ * (QA_EVIDENCIAS_DIR, por defecto qa-backend/qa-evidencias, ignorada por git).
  * Dentro hay una subcarpeta por ejecucion: qa-evidencias/{uuid}/...
  */
 public final class CarpetaEvidencias {

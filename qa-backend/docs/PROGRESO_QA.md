@@ -1,5 +1,12 @@
 # Progreso del Centro de Pruebas QA
 
+> **Nota (2026-12-06):** este documento se escribió cuando el Centro de Pruebas era un módulo
+> dentro de PhishShield. Desde el 2026-12-06 es un sistema aparte, **PhishShield TQA**
+> (`qa-backend/` + `qa-frontend/`, base `phishshield_tqa`). Las rutas antiguas se conservan como
+> registro histórico. Equivalencias: `backend/.../qa` → `qa-backend/.../pruebas`; `/api/admin/qa` →
+> `/api/qa` en el puerto 8090; pantalla `/admin/qa` → `http://localhost:4300`; `QA_PERMITIR_BASE_REAL` →
+> `QA_URLS_PERMITIDAS`; variables en `qa-backend/.env`. Ver `qa-backend/README.md`.
+
 Bitácora del módulo QA (materia Testing y Aseguramiento de la Calidad). Una sesión nueva
 debe poder continuar leyendo solo este archivo y `CLAUDE.md`.
 
@@ -22,6 +29,7 @@ debe poder continuar leyendo solo este archivo y `CLAUDE.md`.
 | 7 | Correo y asistente de IA (opcionales) | Hecha (d8dca75) |
 | 8 | CI, JaCoCo y documentación TQA | Hecha (6b5dcac) |
 | 9 | HU-17 Reportes por empresa | **Hecha** |
+| 10 | Separación como PhishShield TQA (`qa-backend/`, `qa-frontend/`, base `phishshield_tqa`) | **Hecha** (rama `feature/qa-separado`; ver `PROGRESO_TQA.md` §7) |
 
 ## Cómo levantar el entorno de pruebas
 
@@ -351,7 +359,7 @@ Variables del Centro de Pruebas (ver `backend\.env.example`):
   `backend/target/site/jacoco/index.html`. Se excluyen los casos del Centro de Pruebas
   (`qa/infrastructure/ejecutor/casos/**`): son pruebas que viven en `src/main` y corren contra el
   sistema levantado.
-- Documentos en `docs/qa/`: `PLAN_DE_PRUEBAS.md`, `MATRIZ_TRAZABILIDAD.md`, `REGISTRO_DEFECTOS.md`
+- Documentos en `qa-backend/docs/`: `PLAN_DE_PRUEBAS.md`, `MATRIZ_TRAZABILIDAD.md`, `REGISTRO_DEFECTOS.md`
   (DEF-001 y DEF-002) e `INFORME_EJECUCION.md`.
 - `README.md` (estructura, stack, Centro de Pruebas y calidad) y `CLAUDE.md` (vertical `qa`,
   variables `QA_*`, `MAIL_*`, `ANTHROPIC_API_KEY`, CI, cobertura, V13, Playwright, defectos).

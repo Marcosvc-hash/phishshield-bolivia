@@ -6,6 +6,9 @@
 #   - frontend: pruebas con Vitest y build de produccion
 #   - ia: pruebas con pytest (las del servicio se omiten solas si falta
 #     el modelo entrenado, que no esta en git)
+#   - qa-backend (PhishShield TQA): pruebas con Maven (sin contextLoads, que
+#     necesita la base phishshield_tqa) y cobertura de JaCoCo como artefacto
+#   - qa-frontend (PhishShield TQA): pruebas con Vitest y build de produccion
 # Ningun paso necesita contrasenas ni claves: no hay secretos en este archivo.
 # =====================================================================
 name: CI
@@ -82,3 +85,50 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Pruebas (pytest)
         run: python -m pytest -q
+
+  qa-backend:
+    name: PhishShield TQA - backend (Maven)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: qa-backend
+    env:
+      # Las pruebas unitarias no abren navegadores: que Playwright no descargue nada
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Pruebas (sin contextLoads) y cobertura
+        run: |
+          chmod +x mvnw
+          ./mvnw -B test -Dtest='*Test' -Dsurefire.failIfNoSpecifiedTests=false
+      - name: Reporte de cobertura (JaCoCo)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-jacoco-qa-backend
+          path: qa-backend/target/site/jacoco/
+          if-no-files-found: ignore
+
+  qa-frontend:
+    name: PhishShield TQA - frontend (Angular)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: qa-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: qa-frontend/package-lock.json
+      - run: npm ci
+      - name: Pruebas (Vitest)
+        run: npm test -- --watch=false
+      - name: Build de produccion
+        run: npm run build

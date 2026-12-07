@@ -1,8 +1,15 @@
 # Progreso TQA — Centro de Pruebas QA y HU-17
 
+> **Nota (2026-12-06):** este documento se escribió cuando el Centro de Pruebas era un módulo
+> dentro de PhishShield. Desde el 2026-12-06 es un sistema aparte, **PhishShield TQA**
+> (`qa-backend/` + `qa-frontend/`, base `phishshield_tqa`). Las rutas antiguas se conservan como
+> registro histórico. Equivalencias: `backend/.../qa` → `qa-backend/.../pruebas`; `/api/admin/qa` →
+> `/api/qa` en el puerto 8090; pantalla `/admin/qa` → `http://localhost:4300`; `QA_PERMITIR_BASE_REAL` →
+> `QA_URLS_PERMITIDAS`; variables en `qa-backend/.env`. Ver `qa-backend/README.md`.
+
 Resumen de cierre del trabajo de la materia **Testing y Aseguramiento de la Calidad** en la rama
 `feature/qa-automation` (al 2026-11-24). La bitácora detallada, fase por fase, está en
-[`docs/qa/PROGRESO_QA.md`](qa/PROGRESO_QA.md); este archivo es la vista de conjunto.
+[`qa-backend/docs/PROGRESO_QA.md`](PROGRESO_QA.md); este archivo es la vista de conjunto.
 
 - Rama: `feature/qa-automation`, subida a `origin`. **No está fusionada con `main`.**
 - Todo lo que corrió en vivo fue contra la base de pruebas **`phishshield_qa`**, nunca la real.
@@ -89,7 +96,7 @@ Resumen de cierre del trabajo de la materia **Testing y Aseguramiento de la Cali
 ### Fase 8 — Calidad y documentación TQA (`6b5dcac`)
 
 - `.github/workflows/ci.yml` y `jacoco-maven-plugin` en `backend/pom.xml`.
-- `docs/qa/PLAN_DE_PRUEBAS.md`, `MATRIZ_TRAZABILIDAD.md`, `REGISTRO_DEFECTOS.md`, `INFORME_EJECUCION.md`.
+- `qa-backend/docs/PLAN_DE_PRUEBAS.md`, `MATRIZ_TRAZABILIDAD.md`, `REGISTRO_DEFECTOS.md`, `INFORME_EJECUCION.md`.
 - `README.md` y `CLAUDE.md` actualizados.
 
 ### Fase 9 — HU-17 Reportes por empresa (`5ae2712`)
@@ -134,8 +141,8 @@ con V16 y V17): **27 PASS, 1 FAIL**, 0 SKIPPED, 0 NOT_RUN.
 
 Corridas del día: 10:38 → 26 PASS / 2 FAIL; 11:50 (V16) → 27 / 1; 14:10 (V16 + V17) → 27 / 1.
 Ningún caso que pasaba dejó de pasar. Además, el alcance de ADMIN_EMPRESA en los reportes se
-probó en vivo (16 de 16 comprobaciones bien). Detalle en `docs/qa/INFORME_EJECUCION.md` y
-`docs/qa/REGISTRO_DEFECTOS.md`.
+probó en vivo (16 de 16 comprobaciones bien). Detalle en `qa-backend/docs/INFORME_EJECUCION.md` y
+`qa-backend/docs/REGISTRO_DEFECTOS.md`.
 
 ---
 
@@ -144,12 +151,12 @@ probó en vivo (16 de 16 comprobaciones bien). Detalle en `docs/qa/INFORME_EJECU
 Hechos el 2026-11-24 (ver §5 y §6): V13 a V17 en la base real, DEF-001 y DEF-004 corregidos,
 prueba en vivo de ADMIN_EMPRESA, respaldos copiados fuera del repo y PR a `main` abierto. Queda:
 
-1. **DEF-002 (abierto):** ejecutar el plan del modelo 1.1.0 (`docs/qa/REGISTRO_DEFECTOS.md`).
+1. **DEF-002 (abierto):** ejecutar el plan del modelo 1.1.0 (`qa-backend/docs/REGISTRO_DEFECTOS.md`).
    No bloquea: afecta al modelo aislado, no al veredicto del sistema.
 2. **Asistente de IA:** está implementado y probado con 10 pruebas automáticas (3 del adaptador
    contra un servidor que imita la Messages API, 5 del caso de uso y 2 del frontend). **La prueba
    con la API real queda pendiente por falta de `ANTHROPIC_API_KEY`**; cómo hacerla:
-   `docs/qa/INFORME_EJECUCION.md`, sección 6.
+   `qa-backend/docs/INFORME_EJECUCION.md`, sección 6.
 3. **Fusionar el PR de `feature/qa-automation` a `main`** cuando el usuario lo apruebe.
 
 ---
@@ -190,7 +197,7 @@ Pedido del usuario: cerrar todo lo que se pudiera hacer desde este equipo, en or
 | 1. Respaldo | `pg_dump -Fc` de la base real → `respaldo_antes_v13.dump` (raíz del repo, ignorado por git) | 93 710 bytes; `pg_restore -l` lo lee y trae los datos de las 19 tablas |
 | 2. V13, V14, V15 en la base real | Aplicadas en orden con `ON_ERROR_STOP=1 --single-transaction` | Columnas e índices iguales a `phishshield_qa` (salvo las tablas de educación, que la real no tiene desde antes); `reportes.uuid_publico` con `uq_reportes_uuid`; catálogo QA de 28 casos |
 | 3. DEF-001 | `V16__entidad_bancosol.sql` + `02_seed.sql`: BancoSol en `entidades_suplantadas` y en la lista blanca, con `DOMINIO_AGREGADO` en `auditoria` | Probada en dos bases temporales `prueba_v16` (ya borradas); aplicada en `phishshield_qa` y en la real (respaldo previo `respaldo_antes_v16.dump`, 94 585 bytes). TC-SAN-003: PASS (phishing, 81,35). Suite completa: 27 PASS, 1 FAIL (DEF-002) |
-| 4. DEF-002 | No se corrigió (ver §4); plan de corrección en `docs/qa/REGISTRO_DEFECTOS.md` | — |
+| 4. DEF-002 | No se corrigió (ver §4); plan de corrección en `qa-backend/docs/REGISTRO_DEFECTOS.md` | — |
 | 5. Pruebas | Backend 376, frontend 113 + build, IA 24, regla 4, JaCoCo | Todo en verde (ver §2); CI del push `a1a10ed`: pasó (run 45431743717) |
 | 6. Documentación | `REGISTRO_DEFECTOS.md`, `INFORME_EJECUCION.md`, `MATRIZ_TRAZABILIDAD.md`, `PROGRESO_QA.md`, `database/README.md`, `CLAUDE.md` y este archivo | — |
 
@@ -211,3 +218,27 @@ Para volver atrás la base real (solo si hiciera falta, borra lo posterior al re
 | 5. Asistente de IA | Documentado como implementado y probado con pruebas automáticas; la prueba con la API real queda pendiente por falta de clave | `INFORME_EJECUCION.md`, sección 6 |
 | 6. Pruebas | Backend 376, frontend 113 + build, IA 24, regla 4, JaCoCo | Todo en verde; CI del push: ver el PR |
 | 7. PR | Pull request de `feature/qa-automation` a `main` con el resumen del módulo. **No se fusionó** | — |
+
+---
+
+## 7. Separación como sistema propio: PhishShield TQA (2026-12-06, rama `feature/qa-separado`)
+
+El Centro de Pruebas dejó de ser un módulo de PhishShield y pasó a ser una aplicación aparte
+que lo prueba desde afuera, solo por HTTP.
+
+| Etapa | Qué se hizo | Comprobación |
+|---|---|---|
+| 0. Respaldos | `pg_dump -Fc` de `phishshield` y `phishshield_qa` en `C:\respaldos-phishshield\*-antes-qa-separado-20261206-2258.dump` | 95 569 y 1 367 278 bytes; `pg_restore --list` los lee |
+| 1. `qa-backend/` | Módulo copiado a `bo.phishshield.qa.pruebas`; login propio (variables + BCrypt + JWT `phishshield-tqa`); protección por `QA_URLS_PERMITIDAS` (se quitó `QA_PERMITIR_BASE_REAL`) | 141 pruebas en verde |
+| 2. `phishshield_tqa` | Esquema por `pg_dump --schema-only` (sin la FK a `usuarios`), semilla ASCII y datos copiados de `phishshield_qa` + las 2 ejecuciones de `phishshield` | Conteos en `qa-backend/database/README.md` (63 ejecuciones, 218 resultados, 804 pasos, 292 métricas) |
+| 3. `qa-frontend/` | Pantalla, login, guards, interceptor y marca TQA; URL del API en `environment.ts` | 50 pruebas, build sin advertencias |
+| 4. Punta a punta | Desde qa-frontend con Playwright: smoke 6/6, sanity 3/3, e2e 1/1, robustez 1 PASS + 1 FAIL (DEF-002); PDF y HTML de cada una | Igual antes y después de quitar el módulo |
+| 5. Quitar el módulo | Fuera de `backend/` y `frontend/`; `initdb/04_qa.sql` quitado; **V18 preparada, sin aplicar** | Backend 254, frontend 99 + build; `/api/admin/qa` → 404 |
+| 6. CI y docs | Jobs `qa-backend` y `qa-frontend` en `ci.yml`; esta carpeta (`docs/qa` → `qa-backend/docs`) | — |
+
+Pendiente: aplicar V18 (autorización del usuario), push y merge. Problema anterior a la
+separación, encontrado en la Etapa 4 y sin corregir: si el reporte se descarga en el mismo
+instante en que termina la ejecución, `ObtenerReporteUseCase` guarda la ejecución entera y
+pisa `estado_correo`, que queda en "pendiente" (16 ejecuciones del historial lo tienen).
+Propuesta: que el caso de uso guarde solo las rutas de los reportes con un método propio del
+puerto, en lugar de `guardar(ejecucion)`.

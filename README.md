@@ -22,10 +22,10 @@ Proyecto universitario — La Paz, Bolivia, 2026.
 
 ```
 phishshield-bolivia/
-├── .github/workflows/ci.yml   Integración continua: pruebas del backend, frontend e IA en cada push
+├── .github/workflows/ci.yml   Integración continua: PhishShield (backend, frontend, IA) y PhishShield TQA
 ├── database/        PostgreSQL 18 en Docker
-│   ├── initdb/        Esquema, datos de ejemplo, vistas del panel y catálogo QA (01 a 04)
-│   └── migraciones/   Cambios para bases ya creadas (V2__... a V15__...)
+│   ├── initdb/        Esquema, datos de ejemplo y vistas del panel (01 a 03)
+│   └── migraciones/   Cambios para bases ya creadas (V2__... a V18__...; V18 preparada, sin aplicar)
 ├── backend/         API REST Spring Boot, arquitectura hexagonal por verticales
 │   ├── src/main/java/bo/phishshield/backend/
 │   │   ├── analisis/    Motor de reglas para URL e integración con el modelo de IA
@@ -37,13 +37,15 @@ phishshield-bolivia/
 │   │   ├── listas/      Listas blanca, negra y gris de dominios
 │   │   ├── auditoria/   Registro de accesos y acciones administrativas
 │   │   ├── reporte/     Reportes por empresa y período (HU-17), con descarga en PDF
-│   │   ├── qa/          Centro de Pruebas QA: ejecutor, casos, reportes, correo y asistente de IA
 │   │   └── shared/      Seguridad, paginación y manejo global de errores
-│   ├── herramientas/  Scripts: levantar el backend contra la base de pruebas, crear el usuario QA, hash BCrypt
-│   └── *.http         Peticiones de ejemplo (analisis, auth, empresas, reportes, qa)
-├── frontend/        Aplicación Angular: analizador, panel de administración y Centro de Pruebas
+│   ├── herramientas/  Scripts: levantar el backend contra la base de pruebas, hash BCrypt
+│   └── *.http         Peticiones de ejemplo (analisis, auth, empresas, reportes)
+├── frontend/        Aplicación Angular: analizador y panel de administración
 ├── ia/              Modelo de detección de URL en Python (scikit-learn) y servicio de predicción (FastAPI)
-└── docs/            Guías, informe del modelo de IA y documentación de pruebas (docs/qa/)
+├── qa-backend/      PhishShield TQA: API del centro de pruebas (Spring Boot, puerto 8090), base phishshield_tqa
+│   └── docs/          Plan de pruebas, matriz, defectos, informe y bitácoras del trabajo de Testing
+├── qa-frontend/     PhishShield TQA: pantalla del centro de pruebas (Angular, puerto 4300)
+└── docs/            Guías e informe del modelo de IA
 ```
 
 ---
@@ -57,7 +59,7 @@ phishshield-bolivia/
 | Frontend | Angular 22, TypeScript 6, pruebas con Vitest |
 | Seguridad | Spring Security + JWT (HS256), contraseñas con BCrypt |
 | IA | Python 3.11+ con scikit-learn; servicio de predicción con FastAPI |
-| Pruebas automatizadas | JUnit 6 (Platform Launcher), Rest Assured, Playwright (Chromium), generador de carga propio, Vitest, pytest |
+| Pruebas automatizadas | JUnit 6, Vitest y pytest en cada sistema; en PhishShield TQA además JUnit Platform Launcher, Rest Assured, Playwright (Chromium) y un generador de carga propio |
 | Reportes y calidad | OpenPDF (reportes PDF), JaCoCo (cobertura), GitHub Actions (CI) |
 | Infraestructura | Docker y Docker Compose |
 
@@ -92,7 +94,7 @@ Get-Content database\migraciones\V4__ajuste_reglas_y_lista_blanca.sql | docker e
 ```
 
 Se aplican en orden y son idempotentes: ejecutarlas dos veces no hace daño. La
-lista completa (hasta V15) y el comando de cada una están en
+lista completa (hasta V18; V18 borra las tablas `qa_*` y se aplica solo con autorización) y el comando de cada una están en
 [`database/README.md`](database/README.md).
 
 ### 3. Servicio de IA (puerto 8000)
@@ -149,7 +151,7 @@ Haga lo mismo con `DB_PASSWORD` en la plantilla de JUnit si va a ejecutar las
 pruebas desde el IDE.
 
 Hay peticiones de ejemplo en `backend/analisis.http`, `backend/auth.http`,
-`backend/empresas.http`, `backend/reportes.http` y `backend/qa.http` (se ejecutan desde IntelliJ).
+`backend/empresas.http` y `backend/reportes.http` (se ejecutan desde IntelliJ).
 
 ### 5. Frontend (puerto 4200)
 
@@ -163,49 +165,61 @@ npm run build      # compilación de producción
 
 ---
 
-## Centro de Pruebas QA
+## Dos sistemas: PhishShield y PhishShield TQA
 
-Pantalla `/admin/qa` (solo ADMIN) que ejecuta **pruebas reales** contra el propio
-PhishShield y guarda cada ejecución con sus pasos, evidencias, capturas y métricas.
-28 casos clasificados por tipo (funcional / no funcional) y suite:
+El repositorio tiene **dos sistemas independientes**:
 
-| Suite | Casos | Herramienta |
+| | PhishShield | PhishShield TQA (centro de pruebas) |
 |---|---|---|
-| Smoke, Sanity, Regression, Integration, E2E | 22 | Rest Assured (API) y Playwright (interfaz) |
-| Performance, Estrés, Soak | 4 | Generador de carga propio (HttpClient + hilos virtuales) |
-| Robustez IA | 2 | Lote boliviano etiquetado: precisión, recall, F1 y matriz de confusión |
+| Qué es | La plataforma anti-phishing | La herramienta que **prueba PhishShield desde afuera** |
+| Carpetas | `backend/`, `frontend/`, `ia/`, `database/` | `qa-backend/`, `qa-frontend/` |
+| Puertos | API 8080, web 4200, IA 8000 | API 8090, web 4300 |
+| Base | `phishshield` (real) o `phishshield_qa` (de pruebas) | `phishshield_tqa` (casos, ejecuciones, evidencia) |
+| Login | Usuarios de PhishShield | Un administrador propio (`QA_ADMIN_USUARIO`) |
 
-Al terminar cada ejecución se generan un **reporte PDF detallado** y un **resumen HTML**,
-que se descargan desde la pantalla y, si hay SMTP configurado, se envían por correo.
+**Cómo se relacionan:** el TQA no comparte código ni base con PhishShield. Lo prueba solo por
+HTTP: Rest Assured contra su API (`QA_BASE_URL`) y Playwright contra su frontend
+(`QA_FRONTEND_URL`), entrando con un administrador de prueba (`QA_TEST_USER`). Las pruebas
+crean datos, así que PhishShield se levanta **contra `phishshield_qa`**, y el TQA solo ejecuta
+si las dos URL están en `QA_URLS_PERMITIDAS`. Antes de cada ejecución, la pantalla muestra a
+qué URL va a apuntar.
 
-**Cómo usarlo** (todo contra la base de pruebas `phishshield_qa`, nunca la real):
+**Levantar PhishShield para que lo prueben** (base y servicio de IA como en los pasos 1 y 3):
 
-1. Levantar la base, el servicio de IA y el frontend (pasos 1, 3 y 5; el frontend con
-   `$env:PORT = "4200"` antes de `npm start`).
-2. La primera vez: `backend\herramientas\crear-usuario-qa.ps1` (crea el administrador de
-   prueba en `phishshield_qa` y guarda sus datos en `backend\.env`, ignorado por Git) y
-   descargar Chromium para Playwright (ver `docs/qa/PROGRESO_QA.md`).
-3. Levantar el backend contra la base de pruebas: `backend\herramientas\levantar-backend-qa.ps1`.
-4. Entrar a `http://localhost:4200` con un administrador → **Centro de Pruebas**, elegir una
-   suite o marcar casos y pulsar **Ejecutar**. El avance se ve en vivo; al final se
-   descargan los reportes.
+```powershell
+powershell -ExecutionPolicy Bypass -File backend\herramientas\levantar-backend-qa.ps1   # API 8080 contra phishshield_qa
+cd frontend; $env:PORT = "4200"; npm start                                             # web 4200
+```
 
-Variables (ver [`backend/.env.example`](backend/.env.example)): `QA_BASE_URL`,
-`QA_FRONTEND_URL`, `QA_TEST_USER`, `QA_TEST_PASSWORD` (obligatorias para los casos);
-`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` (correo, opcional) y
-`ANTHROPIC_API_KEY` (asistente de IA, opcional; nunca decide PASS ni FAIL).
+**Levantar PhishShield TQA** (la primera vez: `qa-backend\herramientas\crear-admin-tqa.ps1` y
+`crear-usuario-qa.ps1`; ver [`qa-backend/README.md`](qa-backend/README.md)):
 
-Documentación de pruebas en [`docs/qa/`](docs/qa/): plan de pruebas, matriz de
-trazabilidad, registro de defectos, informe de ejecución y bitácora del módulo.
+```powershell
+powershell -ExecutionPolicy Bypass -File qa-backend\herramientas\levantar-qa-backend.ps1  # API 8090
+cd qa-frontend; $env:PORT = "4300"; npm start                                           # http://localhost:4300
+```
+
+Detalle en [`qa-backend/README.md`](qa-backend/README.md) y
+[`qa-frontend/README.md`](qa-frontend/README.md). La documentación del trabajo de Testing
+(plan, matriz, defectos, informe y bitácoras) está en [`qa-backend/docs/`](qa-backend/docs/).
 
 ## Calidad
 
 - **Integración continua** (`.github/workflows/ci.yml`): en cada push y pull request corren
-  las pruebas del backend (sin `contextLoads`, que necesita PostgreSQL), las del frontend y
-  su build, y las del modelo de IA.
-- **Cobertura** con JaCoCo: `.\mvnw.cmd test` deja el reporte en
-  `backend/target/site/jacoco/index.html` (63,9 % de líneas y 60,6 % de ramas al 24/11/2026;
-  90,5 % en el dominio y 88,5 % en los casos de uso).
+  las pruebas del backend de PhishShield (sin `contextLoads`, que necesita PostgreSQL), las del
+  frontend y su build, las del modelo de IA y, en jobs aparte, las de `qa-backend` y las de
+  `qa-frontend` con su build.
+- **Pruebas y cobertura** (JaCoCo, `.\mvnw.cmd test` completo, al 06/12/2026):
+
+  | Sistema | Pruebas | Cobertura de líneas | Cobertura de ramas |
+  |---|---:|---:|---:|
+  | PhishShield backend | 254 | 59,4 % (1 770 / 2 980) | 62,2 % |
+  | PhishShield frontend | 99 (Vitest) + build | — | — |
+  | Modelo de IA | 24 (pytest) | — | — |
+  | PhishShield TQA backend | 141 | 70,7 % (1 917 / 2 711) | 60,0 % |
+  | PhishShield TQA frontend | 50 (Vitest) + build | — | — |
+
+  Antes de la separación, el backend único tenía 376 pruebas y 63,9 % de líneas.
 
 ---
 
