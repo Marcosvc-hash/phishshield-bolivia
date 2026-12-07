@@ -98,16 +98,40 @@ describe('Analizador', () => {
     expect(pagina.querySelector('.explicacion')?.textContent).not.toMatch(/URL_|IA_MODELO/);
   });
 
-  it('no llama a la API si la URL no tiene http o https', () => {
+  it('no llama a la API si la URL tiene otro esquema', () => {
     crear();
     fixture.detectChanges();
 
-    component.url = 'ftp://archivos.com';
-    component.analizar();
+    for (const otra of ['ftp://archivos.com', 'mailto:ana@bnb.com.bo', 'javascript:alert(1)']) {
+      component.url = otra;
+      component.analizar();
+    }
 
     http.expectNone({ method: 'POST', url: API });
     expect(component.error()).toBe(
-      'La URL debe empezar con http:// o https://, por ejemplo https://ejemplo.com');
+      'Solo se analizan enlaces web (http:// o https://), por ejemplo https://ejemplo.com');
     expect(component.analizando()).toBe(false);
+  });
+
+  it('sin esquema antepone https:// y lo muestra en el buscador', () => {
+    crear();
+    fixture.detectChanges();
+
+    component.url = '  bnb.com.bo/login ';
+    component.analizar();
+
+    const peticion = http.expectOne({ method: 'POST', url: API });
+    expect(peticion.request.body.url).toBe('https://bnb.com.bo/login');
+    expect(component.url).toBe('https://bnb.com.bo/login');
+    peticion.flush({
+      id: 'x2', url: 'https://bnb.com.bo/login', dominio: 'bnb.com.bo', tipo: 'url', origen: 'web',
+      resultado: 'seguro', nivelRiesgo: 10, requiereAlerta: false, tiempoMs: 5,
+      fechaAnalisis: '2026-12-07T10:00:00-04:00', indicadores: [],
+    });
+  });
+
+  it('un puerto no se confunde con un esquema', () => {
+    expect(Analizador.conEsquema('bnb.com.bo:8443/x')).toBe('https://bnb.com.bo:8443/x');
+    expect(Analizador.conEsquema('HTTP://bnb.com.bo')).toBe('HTTP://bnb.com.bo');
   });
 });
