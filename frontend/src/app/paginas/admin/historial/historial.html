@@ -97,7 +97,7 @@
                   <td data-etiqueta="Riesgo">
                     <span class="riesgo">
                       <span class="riesgo-barra" [class]="fila.resultado"><span [style.width.%]="fila.nivelRiesgo"></span></span>
-                      {{ fila.nivelRiesgo | number: '1.0-1' }}
+                      {{ fila.nivelRiesgo | puntaje }}
                     </span>
                   </td>
                   <td data-etiqueta="Usuario" class="texto-secundario col-extra">{{ fila.usuario ?? 'anónimo' }}</td>
@@ -129,7 +129,7 @@
       <div class="tarjeta-cuerpo">
         <div class="resumen-detalle">
           <span class="badge" [class]="d.resultado">{{ nombreVeredicto(d.resultado) }}</span>
-          <span class="puntos"><strong>{{ d.nivelRiesgo | number: '1.0-2' }}</strong> / 100 puntos</span>
+          <span class="puntos"><strong>{{ d.nivelRiesgo | puntaje }}</strong> / 100 puntos</span>
         </div>
         <p class="url-completa">{{ d.url }}</p>
         <dl class="lista-datos">

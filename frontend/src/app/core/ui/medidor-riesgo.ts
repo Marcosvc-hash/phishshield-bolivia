@@ -1,5 +1,5 @@
-import { Component, computed, input } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { Component, LOCALE_ID, computed, inject, input } from '@angular/core';
+import { PuntajePipe, formatearPuntaje } from './puntaje';
 
 type Veredicto = 'seguro' | 'sospechoso' | 'phishing';
 
@@ -50,12 +50,12 @@ function arco(desde: number, hasta: number): string {
         <circle [attr.cx]="aguja().x" [attr.cy]="aguja().y" r="9" class="aguja" [class]="veredicto()" />
       </svg>
       <div class="centro">
-        <span class="cifra" [class]="veredicto()">{{ valorSeguro() | number: '1.0-0' }}</span>
+        <span class="cifra" [class]="veredicto()">{{ valorSeguro() | puntaje }}</span>
         <span class="de">de 100</span>
       </div>
     </div>
   `,
-  imports: [DecimalPipe],
+  imports: [PuntajePipe],
   styles: `
     :host { display: block; }
     .medidor { position: relative; width: 100%; max-width: 260px; margin: 0 auto; }
@@ -88,6 +88,7 @@ function arco(desde: number, hasta: number): string {
 export class MedidorRiesgo {
   readonly valor = input.required<number>();
   readonly veredicto = input.required<Veredicto>();
+  private readonly locale = inject(LOCALE_ID);
 
   /** El backend limita el puntaje a 100; aca tambien, por si acaso. */
   protected valorSeguro = computed(() => Math.min(100, Math.max(0, Number(this.valor()) || 0)));
@@ -95,7 +96,7 @@ export class MedidorRiesgo {
   protected aguja = computed(() => punto(this.valorSeguro()));
   protected textoAccesible = computed(() => {
     const nombre = { seguro: 'seguro', sospechoso: 'sospechoso', phishing: 'phishing' }[this.veredicto()];
-    return `${Math.round(this.valorSeguro())} de 100, ${nombre}`;
+    return `${formatearPuntaje(this.valorSeguro(), this.locale)} de 100, ${nombre}`;
   });
 
   // Un pequeno hueco entre zonas para que se distingan los limites

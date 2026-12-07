@@ -7,11 +7,12 @@ import { Analisis, Veredicto } from '../analisis.model';
 import { AuthService } from '../core/auth/auth.service';
 import { Icono, NombreIcono } from '../core/ui/icono';
 import { MedidorRiesgo } from '../core/ui/medidor-riesgo';
+import { PuntajePipe } from '../core/ui/puntaje';
 import { explicar } from './explicaciones';
 
 @Component({
   selector: 'app-analizador',
-  imports: [CommonModule, FormsModule, Icono, MedidorRiesgo],
+  imports: [CommonModule, FormsModule, Icono, MedidorRiesgo, PuntajePipe],
   templateUrl: './analizador.html',
   styleUrl: './analizador.css'
 })

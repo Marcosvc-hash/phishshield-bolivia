@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { filter } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -11,6 +11,7 @@ import { EstadoVacio } from '../../../core/ui/estado-vacio';
 import { nombreEstadoAlerta, nombreSeveridad } from '../../../core/ui/etiquetas';
 import { Icono, NombreIcono } from '../../../core/ui/icono';
 import { Paginador } from '../../../core/ui/paginador';
+import { PuntajePipe } from '../../../core/ui/puntaje';
 import { Skeleton } from '../../../core/ui/skeleton';
 import { ToastService } from '../../../core/ui/toast.service';
 import { Alerta, AlertasService, CambioAlerta, EstadoAlerta } from './alertas.service';
@@ -31,7 +32,7 @@ interface Accion {
  */
 @Component({
   selector: 'app-alertas',
-  imports: [FormsModule, DatePipe, DecimalPipe, Paginador, Icono, EstadoVacio, Skeleton],
+  imports: [FormsModule, DatePipe, PuntajePipe, Paginador, Icono, EstadoVacio, Skeleton],
   templateUrl: './alertas.html',
   styleUrl: './alertas.css'
 })

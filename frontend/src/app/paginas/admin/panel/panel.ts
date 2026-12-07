@@ -4,6 +4,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { mensajeDeError } from '../../../core/errores';
 import { EstadoVacio } from '../../../core/ui/estado-vacio';
 import { Icono } from '../../../core/ui/icono';
+import { PuntajePipe } from '../../../core/ui/puntaje';
 import { Skeleton } from '../../../core/ui/skeleton';
 import { GraficoAnalisis, fechaCorta } from './grafico-analisis';
 import { GraficoVeredictos, TotalesVeredicto } from './grafico-veredictos';
@@ -17,7 +18,7 @@ import { PanelService } from './panel.service';
  */
 @Component({
   selector: 'app-panel',
-  imports: [GraficoAnalisis, GraficoVeredictos, DatePipe, DecimalPipe, Icono, Skeleton, EstadoVacio],
+  imports: [GraficoAnalisis, GraficoVeredictos, DatePipe, DecimalPipe, PuntajePipe, Icono, Skeleton, EstadoVacio],
   templateUrl: './panel.html',
   styleUrl: './panel.css'
 })

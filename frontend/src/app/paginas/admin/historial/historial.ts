@@ -10,6 +10,7 @@ import { EstadoVacio } from '../../../core/ui/estado-vacio';
 import { fechaLegible, nombreEstadoAlerta, nombreSeveridad, nombreVeredicto } from '../../../core/ui/etiquetas';
 import { Icono } from '../../../core/ui/icono';
 import { Paginador } from '../../../core/ui/paginador';
+import { PuntajePipe } from '../../../core/ui/puntaje';
 import { Skeleton } from '../../../core/ui/skeleton';
 import { ToastService } from '../../../core/ui/toast.service';
 import { AnalisisFila, DetalleAnalisis, FiltroHistorial, HistorialService } from './historial.service';
@@ -22,7 +23,7 @@ const SIN_FILTROS: FiltroHistorial = { resultado: '', desde: '', hasta: '', q: '
  */
 @Component({
   selector: 'app-historial',
-  imports: [FormsModule, DatePipe, DecimalPipe, Paginador, Icono, EstadoVacio, Skeleton],
+  imports: [FormsModule, DatePipe, DecimalPipe, PuntajePipe, Paginador, Icono, EstadoVacio, Skeleton],
   templateUrl: './historial.html',
   styleUrl: './historial.css'
 })

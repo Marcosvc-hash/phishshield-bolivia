@@ -117,7 +117,7 @@
                 <td data-etiqueta="Riesgo">
                   <span class="riesgo">
                     <span class="riesgo-barra" [class]="a.resultado"><span [style.width.%]="a.nivelRiesgo"></span></span>
-                    {{ a.nivelRiesgo | number: '1.0-0' }}
+                    {{ a.nivelRiesgo | puntaje }}
                   </span>
                 </td>
                 <td data-etiqueta="Señales">{{ a.indicadores.length }}</td>
