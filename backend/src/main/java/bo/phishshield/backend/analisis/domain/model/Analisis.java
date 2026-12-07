@@ -131,6 +131,14 @@ public final class Analisis {
         return a;
     }
 
+    /**
+     * Si este analisis quedo a nombre de ese usuario. Un analisis anonimo no
+     * es de nadie: ni siquiera quien lo pidio puede probar despues que fue el.
+     */
+    public boolean esDe(Long idUsuarioConsultante) {
+        return idUsuarioConsultante != null && idUsuarioConsultante.equals(idUsuario);
+    }
+
     public boolean requiereAlerta() {
         return resultado != Resultado.SEGURO;
     }
