@@ -239,6 +239,6 @@ que lo prueba desde afuera, solo por HTTP.
 Pendiente: aplicar V18 (autorización del usuario), push y merge. Problema anterior a la
 separación, encontrado en la Etapa 4 y sin corregir: si el reporte se descarga en el mismo
 instante en que termina la ejecución, `ObtenerReporteUseCase` guarda la ejecución entera y
-pisa `estado_correo`, que queda en "pendiente" (16 ejecuciones del historial lo tienen).
+pisa `estado_correo`, que queda en "pendiente". Registrado como **DEF-005** (`REGISTRO_DEFECTOS.md`): de las 16 ejecuciones con `pendiente`, solo `aeece66a` se debe a esto; las otras 15 son anteriores al envío de correo o una interrumpida (corrección del 2026-12-07).
 Propuesta: que el caso de uso guarde solo las rutas de los reportes con un método propio del
 puerto, en lugar de `guardar(ejecucion)`.

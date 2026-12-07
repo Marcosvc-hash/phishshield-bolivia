@@ -73,7 +73,7 @@ requerimiento funcional (`RF-*`) o no funcional (`RNF-*`) que verifica.
 | TC-REG-005 | Funcional / Regression | Gestión de empresas: crear, consultar, editar y desactivar | HU-04 | RF-06 | PASS |
 | TC-REG-006 | Funcional / Regression | Filtro del historial por resultado | HU-05 | RF-04 | PASS |
 | TC-REG-007 | Funcional / Regression | Filtro del historial por texto en la interfaz | HU-05 | RF-04 | PASS |
-| TC-REG-008 | Funcional / Regression | Las rutas administrativas sin token devuelven 401 | HU-07 | RF-08 | PASS |
+| TC-REG-008 | Funcional / Regression | Las rutas administrativas sin token devuelven 401 | HU-07, HU-17 | RF-08 | PASS (2026-12-06, ya con `/api/admin/reportes`; ver nota) |
 | TC-REG-009 | Funcional / Regression | Generar el reporte de una empresa por API | HU-17 | RF-10 | PASS |
 | TC-INT-001 | Funcional / Integration | Integración del backend con el servicio de IA | HU-08 | RF-03 | PASS |
 | TC-INT-002 | Funcional / Integration | El análisis queda guardado en PostgreSQL | HU-05 | RF-04 | PASS |
@@ -86,6 +86,15 @@ requerimiento funcional (`RF-*`) o no funcional (`RNF-*`) que verifica.
 | TC-ROB-001 | No funcional / Robustez IA | Precisión y recall del sistema completo sobre el lote boliviano | HU-10 | RNF-04 | PASS |
 | TC-ROB-002 | No funcional / Robustez IA | Precisión y recall del modelo de IA por sí solo | HU-08, HU-10 | RNF-04 | **FAIL → DEF-002** |
 
+**Cambio en TC-REG-008 (2026-12-06, separación del TQA):** el caso consultaba sin token
+`GET /api/empresas`, `GET /api/admin/panel` y `GET /api/admin/qa/casos`. La tercera ruta era la
+del propio Centro de Pruebas, que ya no existe en PhishShield (responde 401 sin token y 404 con
+token de ADMIN). Se reemplazó por `GET /api/admin/reportes` (HU-17), una ruta administrativa real,
+en el código (`CasosRegressionApi`), en la semilla (`qa-backend/database/initdb/02_semilla.sql`) y
+en `qa_casos` de `phishshield_tqa`. Por eso el caso suma HU-17. El requerimiento sigue siendo
+RF-08 y el resultado esperado no cambia (HTTP 401 en las tres rutas). Verificado el 2026-12-06,
+ejecutándolo solo desde el TQA contra PhishShield sin el módulo: **PASS**, 401 en las tres rutas.
+
 ## 4. Cobertura de requerimientos
 
 | Requerimiento | Casos | ¿Cubierto? |
@@ -97,7 +106,7 @@ requerimiento funcional (`RF-*`) o no funcional (`RNF-*`) que verifica.
 | RF-05 | TC-INT-003, TC-E2E-001 | Sí |
 | RF-06 | TC-SMK-003, TC-REG-005 | Sí |
 | RF-07 | TC-SMK-004 | Sí (solo disponibilidad) |
-| RF-08 | TC-SMK-001, TC-REG-008 (y `SeguridadRutasTest` con 403 por rol) | Sí |
+| RF-08 | TC-SMK-001, TC-REG-008 (empresas, panel y reportes sin token) y `SeguridadRutasTest` (403 por rol; 404 en `/api/admin/qa`, que ya no existe) | Sí |
 | RF-09 | TC-REG-001, TC-REG-002, TC-REG-003 | Sí |
 | RF-10 | TC-REG-009 (y pruebas unitarias de la vertical `reporte`) | Sí |
 | RNF-01 | TC-PERF-001, TC-PERF-002 | Sí |

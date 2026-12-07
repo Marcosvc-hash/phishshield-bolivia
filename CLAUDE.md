@@ -227,9 +227,9 @@ y `qa-frontend/README.md`.
   `qa-backend\herramientas\crear-usuario-qa.ps1`); su contraseña está en `qa-backend\.env`.
 - **Administrador del TQA `tqa.admin@phishshield.bo`**: solo existe en `qa-backend\.env`
   (`QA_ADMIN_HASH`); su contraseña inicial está en `QA_ADMIN_CONTRASENA_INICIAL` del mismo archivo.
-- **Carrera conocida en el TQA** (anterior a la separación, sin corregir): descargar un reporte justo
+- **Carrera conocida en el TQA (DEF-005, abierto)** (anterior a la separación, sin corregir): descargar un reporte justo
   cuando termina la ejecución deja `estado_correo = pendiente` (`ObtenerReporteUseCase` guarda la
-  ejecución entera). Propuesta en `qa-backend/docs/PROGRESO_TQA.md` §7.
+  ejecución entera). Es **DEF-005**, abierto: ver `qa-backend/docs/REGISTRO_DEFECTOS.md`.
 - **Playwright:** Chromium se descarga una vez (`com.microsoft.playwright.CLI install chromium`) en
   `%LOCALAPPDATA%\ms-playwright`. Un `Playwright.create()` sin `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`
   descarga además Firefox y WebKit.

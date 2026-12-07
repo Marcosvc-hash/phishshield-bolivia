@@ -26,6 +26,7 @@ dar PASS en una ejecución posterior). También **Rechazado** (no era un defecto
 | DEF-002 | TC-ROB-002 | Media | **Abierto** (plan para la versión 1.1.0) | El modelo de IA por sí solo no alcanza el recall mínimo (0,78 < 0,80): no reconoce typosquatting |
 | DEF-003 | TC-REG-009 | Alta | Verificado | El Centro de Pruebas quedaba con una ejecución atascada "en curso" si la evidencia traía bytes nulos (PDF) |
 | DEF-004 | Medición de regresión de V16 | Media | Verificado | Falso positivo: desde V16, `www.xangosol.com` (legítimo) sumaba 45 puntos por parecerse a "bancosol" |
+| DEF-005 | Prueba de punta a punta de la separación del TQA | Media | **Abierto** | Descargar un reporte justo al terminar la ejecución pisa el estado del correo, que queda "pendiente" |
 
 ---
 
@@ -219,3 +220,73 @@ bajó la tolerancia de la regla: eso habría dejado de detectar imitaciones real
 largas. Como V16, escribe un `DOMINIO_AGREGADO` en `auditoria` para invalidar la caché.
 Probada en bases temporales `prueba_v17` (base nueva y base existente, idempotente; borradas)
 y aplicada en `phishshield_qa` y en la base real (respaldo previo `respaldo_antes_v17.dump`).
+
+---
+
+## DEF-005 — Descargar un reporte justo al terminar la ejecución pisa el estado del correo
+
+| Campo | Valor |
+|---|---|
+| Cómo se encontró | Prueba de punta a punta de la separación del TQA (Etapa 4, 2026-12-06): un guion de Playwright descargó el PDF en el mismo instante en que terminó la ejecución `aeece66a` (suite E2E) |
+| Encontrado | 2026-12-06, contra `phishshield_tqa` (TQA) y `phishshield_qa` (PhishShield) |
+| Severidad | Media: falla una función secundaria (el registro del estado del correo). La ejecución, sus resultados y los reportes son correctos, pero la pantalla y la base dicen "Pendiente de envío" aunque el envío ya se resolvió (enviado, error o no configurado) |
+| Estado | **Abierto** (no se corrige sin aprobación) |
+| Componente | `qa-backend`: `ObtenerReporteUseCase` frente a `PublicarResultadosUseCase` (ya existía en el módulo dentro de PhishShield; no lo causó la separación) |
+
+**Pasos para reproducirlo**
+
+1. Levantar PhishShield contra `phishshield_qa` y el TQA (`levantar-qa-backend.ps1 -SinCorreo`
+   y `qa-frontend`).
+2. Ejecutar una suite corta (por ejemplo, E2E) desde `http://localhost:4300`.
+3. En cuanto aparezca el botón **Reporte PDF**, pulsarlo sin esperar (Playwright lo hace en
+   menos de 100 ms; a mano hace falta ser muy rápido, por eso es intermitente).
+4. Consultar la ejecución: `SELECT estado_correo FROM qa_ejecuciones WHERE uuid_publico = '<id>';`.
+
+**Resultado esperado:** `estado_correo = no_configurado` (o `enviado` / `error` si hay SMTP),
+igual que cuando la descarga se hace unos segundos después.
+
+**Resultado obtenido:** `estado_correo = pendiente`, con `ruta_reporte_pdf` y
+`ruta_reporte_html` cargadas. Al repetir las mismas 4 suites con una pausa de 3 s antes de
+descargar, las 4 quedaron en `no_configurado`.
+
+**Causa:** la ejecución pasa a FINALIZADA (y la pantalla muestra los botones de reporte) antes
+de que `PublicarResultadosUseCase` termine de generar los reportes y de guardar el estado del
+correo. Si en ese intervalo llega `GET .../reporte.pdf`, `ObtenerReporteUseCase` lee la
+ejecución todavía sin reportes y con el correo en `pendiente`, genera los reportes por su cuenta
+y hace `ejecuciones.guardar(ejecucion)` con el objeto completo. Si ese guardado llega después
+del de la publicación, sobrescribe el `estado_correo` (y `correo_enviado_en` o
+`error_correo`) con los valores viejos. Además, los reportes se generan dos veces.
+
+**Propuesta de corrección** (pendiente de aprobación): que `ObtenerReporteUseCase` no guarde la
+ejecución entera, sino solo las rutas de los reportes, con un método propio del puerto (por
+ejemplo, `EjecucionRepositoryPort.registrarReportes(id, archivos)`, un `UPDATE` que solo toca
+`ruta_reporte_pdf` y `ruta_reporte_html`). Prueba de regresión: un doble del repositorio en el
+que la publicación guarda `no_configurado` y después el reporte se pide con la copia vieja; el
+estado debe seguir en `no_configurado`.
+
+**Ejecuciones con `estado_correo = pendiente` en `phishshield_tqa` (16)**: solo una es
+atribuible a este defecto. Las otras 15 se explican por otras causas y se listan para que el
+conteo no se confunda:
+
+| Ejecución | Suite | Estado | Creada (hora de Bolivia) | Reportes | Causa |
+|---|---|---|---|---|---|
+| `464b17b3` | smoke | finalizada | 2026-11-24 00:31 | no | Anterior al envío de correo (fase 7, commit `d8dca75`, 01:38): nada actualizaba `estado_correo` |
+| `2d518c51` | sanity | finalizada | 2026-11-24 00:32 | no | Ídem |
+| `4a4b1f11` | regression | finalizada | 2026-11-24 00:32 | no | Ídem |
+| `f64743fe` | integration | finalizada | 2026-11-24 00:32 | no | Ídem |
+| `856cac96` | regression | fallida | 2026-11-24 00:33 | no | Ídem |
+| `0b9a3b71` | sanity | finalizada | 2026-11-24 00:44 | sí | Ídem |
+| `3aed3a8f` | smoke | finalizada | 2026-11-24 01:04 | sí | Ídem |
+| `c20e9b94` | regression | finalizada | 2026-11-24 01:04 | sí | Ídem |
+| `39d56f98` | e2e | finalizada | 2026-11-24 01:04 | sí | Ídem |
+| `4ee26fb1` | smoke | finalizada | 2026-11-24 01:05 | sí | Ídem |
+| `0f43b019` | performance | finalizada | 2026-11-24 01:14 | sí | Ídem |
+| `f768f6aa` | estres | finalizada | 2026-11-24 01:14 | sí | Ídem |
+| `3f91c6d3` | soak | finalizada | 2026-11-24 01:15 | sí | Ídem |
+| `4c722d14` | robustez_ia | finalizada | 2026-11-24 01:17 | sí | Ídem |
+| `d0608552` | regression | fallida | 2026-11-24 10:29 | no | Ejecución atascada por DEF-003 y marcada FALLIDA al reiniciar: `MarcarInterrumpidasAlArrancar` no actualiza el estado del correo (observación aparte, no forma parte de este defecto) |
+| **`aeece66a`** | **e2e** | **finalizada** | **2026-12-06 23:35** | **sí** | **DEF-005** (reporte descargado en el mismo instante en que terminó) |
+
+Criterio para pasar a *Verificado*: con la corrección aplicada, repetir el paso 3 con el guion
+de Playwright (descarga inmediata) en las suites E2E, Smoke y Sanity, y que las tres queden con
+el estado de correo correcto.
