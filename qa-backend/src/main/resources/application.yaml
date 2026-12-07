@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: qa-backend
+  datasource:
+    # Base propia del TQA, separada de las de PhishShield (mismo contenedor phishshield-db).
+    url: ${QA_DB_URL:jdbc:postgresql://localhost:5432/phishshield_tqa}
+    username: ${QA_DB_USUARIO:phishshield}
+    password: ${QA_DB_PASSWORD}
+
+server:
+  port: ${QA_PUERTO:8090}
+
+tqa:
+  # --- PhishShield que se prueba (solo por HTTP) ---
+  # PhishShield debe estar levantado contra la base phishshield_qa
+  # (backend/herramientas/levantar-backend-qa.ps1): las pruebas crean datos.
+  base-url: ${QA_BASE_URL:http://localhost:8080}
+  frontend-url: ${QA_FRONTEND_URL:http://localhost:4200}
+  ia-url: ${QA_IA_URL:http://localhost:8000}
+  # Proteccion: QA_BASE_URL y QA_FRONTEND_URL deben estar en esta lista
+  # (separada por comas). Vacia = ninguna ejecucion corre.
+  urls-permitidas: ${QA_URLS_PERMITIDAS:}
+  # Administrador de prueba DE PHISHSHIELD (no el del TQA). Sin estas
+  # variables los casos que las necesitan quedan NOT_RUN con el motivo.
+  usuario: ${QA_TEST_USER:}
+  contrasena: ${QA_TEST_PASSWORD:}
+  # Evidencias y reportes de cada ejecucion (ignorada por git)
+  carpeta-evidencias: ${QA_EVIDENCIAS_DIR:qa-evidencias}
+  ambiente: ${QA_AMBIENTE:phishshield_qa}
+
+  # --- Login propio del TQA ---
+  admin:
+    usuario: ${QA_ADMIN_USUARIO:}
+    # Hash BCrypt: herramientas/GenerarHashBcrypt.java. Nunca en git.
+    hash: ${QA_ADMIN_HASH:}
+  jwt:
+    # Clave HMAC, minimo 32 caracteres. Distinta de la JWT_SECRET de PhishShield.
+    secreto: ${QA_JWT_SECRET}
+    duracion-acceso: ${QA_JWT_DURACION:2h}
+  cors-origenes: ${QA_CORS_ORIGENES:http://localhost:4300}
+
+  # --- Opcional: envio de los reportes por correo ---
+  # Sin MAIL_HOST, MAIL_PORT, MAIL_USERNAME y MAIL_PASSWORD el envio se omite.
+  correo:
+    host: ${MAIL_HOST:}
+    puerto: ${MAIL_PORT:}
+    usuario: ${MAIL_USERNAME:}
+    contrasena: ${MAIL_PASSWORD:}
+    remitente: ${MAIL_FROM:}
+    starttls: ${MAIL_STARTTLS:true}
+  # --- Opcional: asistente de IA (Claude) ---
+  # Sin ANTHROPIC_API_KEY la pantalla oculta sus funciones. Nunca decide PASS ni FAIL.
+  asistente:
+    clave: ${ANTHROPIC_API_KEY:}
+    modelo: ${QA_IA_MODELO:claude-opus-5-5}
+    url: ${QA_IA_API_URL:https://api.anthropic.com}
