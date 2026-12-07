@@ -186,6 +186,34 @@ class ReportesQaTest {
         assertTrue(ejecuciones.buscarPorUuid(e.getUuidPublico()).orElseThrow().tieneReportes());
     }
 
+    /**
+     * DEF-005: la descarga lee la ejecucion ANTES de que la publicacion
+     * guarde los reportes y el correo, y termina DESPUES. Antes guardaba la
+     * copia vieja entera y el correo volvia a "pendiente".
+     */
+    @Test
+    void descargar_justo_al_terminar_no_pisa_el_estado_del_correo() {
+        Ejecucion e = guardada(true);
+        EjecucionesEnMemoria conCarrera = new EjecucionesEnMemoria() {
+            @Override
+            public Optional<Ejecucion> buscarPorUuid(UUID uuid) {
+                Optional<Ejecucion> copiaVieja = super.buscarPorUuid(uuid);   // sin reportes, correo pendiente
+                new PublicarResultadosUseCase(this, generador, notificador,
+                        Clock.fixed(AHORA.toInstant(), ZoneOffset.ofHours(-4)), ZoneId.of("America/La_Paz"))
+                        .alTerminar(super.buscarPorUuid(uuid).orElseThrow());   // la publicacion termina ahora
+                return copiaVieja;
+            }
+        };
+        conCarrera.enBase.putAll(ejecuciones.enBase);
+        assertEquals(EstadoCorreo.PENDIENTE, conCarrera.enBase.get(e.getUuidPublico()).getEstadoCorreo());
+
+        new ObtenerReporteUseCase(conCarrera, generador, evidencias).ejecutar(e.getUuidPublico(), FormatoReporte.PDF);
+
+        Ejecucion enLaBase = conCarrera.enBase.get(e.getUuidPublico());
+        assertEquals(EstadoCorreo.NO_CONFIGURADO, enLaBase.getEstadoCorreo());
+        assertTrue(enLaBase.tieneReportes());
+    }
+
     @Test
     void mientras_la_ejecucion_esta_activa_no_hay_reporte() {
         Ejecucion e = guardada(false);

@@ -1,6 +1,7 @@
 package bo.phishshield.qa.pruebas.infrastructure.persistence;
 
 import bo.phishshield.qa.pruebas.domain.model.AlcanceEjecucion;
+import bo.phishshield.qa.pruebas.domain.model.ArchivosReporte;
 import bo.phishshield.qa.pruebas.domain.model.CasoPrueba;
 import bo.phishshield.qa.pruebas.domain.model.CorreoDestino;
 import bo.phishshield.qa.pruebas.domain.model.Ejecucion;
@@ -428,6 +429,20 @@ public class EjecucionJdbcAdapter implements EjecucionRepositoryPort {
                         """)
                 .param("fin", fin)
                 .param("motivo", texto)
+                .param("uuid", uuidPublico)
+                .update() == 1;
+    }
+
+    /** Un UPDATE que solo toca las dos rutas: el estado del correo queda como esta (DEF-005). */
+    @Override
+    public boolean registrarReportes(UUID uuidPublico, ArchivosReporte archivos) {
+        return jdbc.sql("""
+                        UPDATE qa_ejecuciones
+                        SET ruta_reporte_pdf = :pdf, ruta_reporte_html = :html
+                        WHERE uuid_publico = :uuid
+                        """)
+                .param("pdf", archivos.rutaPdf())
+                .param("html", archivos.rutaHtml())
                 .param("uuid", uuidPublico)
                 .update() == 1;
     }
