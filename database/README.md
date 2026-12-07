@@ -170,7 +170,8 @@ ejecutar más de una vez). Todo cambio se escribe en los dos lugares: en
 | `V15__caso_qa_reportes.sql` | Agrega al catálogo QA el caso `TC-REG-009` (reporte de una empresa por API) y actualiza el objetivo de `TC-E2E-001`. No borra filas. En bases nuevas ya viene en `initdb/04_qa.sql` |
 | `V16__entidad_bancosol.sql` | Corrige **DEF-001**: agrega BancoSol a `entidades_suplantadas` (dominio oficial `bancosol.com.bo`, tipo `banco`) y su dominio a la lista blanca, y registra un `DOMINIO_AGREGADO` en `auditoria` para que la caché de análisis no devuelva resultados anteriores. Así `URL_TYPOSQUATTING` detecta `bancosoI.com.bo`. No borra filas. En bases nuevas ya viene en `initdb/02_seed.sql` |
 | `V17__lista_blanca_xangosol.sql` | Corrige **DEF-004**: agrega `xangosol.com` a la lista blanca (sitio legítimo que desde V16 sumaba 45 puntos por parecerse a "bancosol") y registra un `DOMINIO_AGREGADO` en `auditoria`. No borra filas. En bases nuevas ya viene en `initdb/02_seed.sql` |
-| `V18__quitar_modulo_qa.sql` | **Preparada, NO aplicada (espera autorización).** Elimina las 6 tablas `qa_*` (V12): el Centro de Pruebas se separó como PhishShield TQA (`qa-backend/`, `qa-frontend/`) con su base `phishshield_tqa`, adonde se copiaron los datos. **Es la única migración que borra datos**: antes de aplicarla, respaldo con `pg_dump` y verificar los conteos de `qa-backend/database/README.md`. Idempotente (`DROP TABLE IF EXISTS`); no toca otras tablas ni `fn_set_actualizado_en()`. Probada en una base temporal (19 → 13 tablas) |
+| `V18__quitar_modulo_qa.sql` | Elimina las 6 tablas `qa_*` (V12): el Centro de Pruebas se separó como PhishShield TQA (`qa-backend/`, `qa-frontend/`) con su base `phishshield_tqa`, adonde se copiaron los datos. **Es la única migración que borra datos**: antes de aplicarla, respaldo con `pg_dump` y verificar los conteos de `qa-backend/database/README.md`. Idempotente (`DROP TABLE IF EXISTS`); no toca otras tablas ni `fn_set_actualizado_en()`. **Aplicada el 2026-12-07** en `phishshield` (19 → 13 tablas) y `phishshield_qa`, con respaldo previo `*-antes-v18-20261207-0035.dump` en `C:\respaldos-phishshield` |
+| `V19__reglas_url_nuevas.sql` | Registra 4 reglas de URL: `URL_HOSTING_MARCA` (50, hosting gratuito con la marca de una entidad), `URL_USERINFO` (45, arroba antes del host), `URL_HOMOGLIFO` (40, letras de otro alfabeto) y `URL_ACORTADOR` (15, destino oculto). Idempotente; no borra filas. En bases nuevas ya vienen en `initdb/02_seed.sql`. Medición en `ia/datos_evaluacion/medicion_sistema.md` |
 
 `initdb/04_qa.sql` se quitó al separar el TQA: una base nueva ya no crea tablas `qa_*`. V12, V13 y V15 se
 conservan como historia; al recrear una base aplicando todas las migraciones, V18 quita esas tablas al final.
@@ -196,7 +197,8 @@ Get-Content database\migraciones\V15__caso_qa_reportes.sql | docker exec -i phis
 Get-Content database\migraciones\V16__entidad_bancosol.sql | docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction
 Get-Content database\migraciones\V17__lista_blanca_xangosol.sql | docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction
 # V18 borra las tablas qa_*: solo con autorizacion y despues de un respaldo
-# Get-Content database\migraciones\V18__quitar_modulo_qa.sql | docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction
+Get-Content database\migraciones\V18__quitar_modulo_qa.sql | docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction
+Get-Content database\migraciones\V19__reglas_url_nuevas.sql | docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction
 ```
 
 ```bash
@@ -218,7 +220,8 @@ docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STO
 docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction < database/migraciones/V16__entidad_bancosol.sql
 docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction < database/migraciones/V17__lista_blanca_xangosol.sql
 # V18 borra las tablas qa_*: solo con autorizacion y despues de un respaldo
-# docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction < database/migraciones/V18__quitar_modulo_qa.sql
+docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction < database/migraciones/V18__quitar_modulo_qa.sql
+docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction < database/migraciones/V19__reglas_url_nuevas.sql
 ```
 
 ### Base de pruebas `phishshield_qa`

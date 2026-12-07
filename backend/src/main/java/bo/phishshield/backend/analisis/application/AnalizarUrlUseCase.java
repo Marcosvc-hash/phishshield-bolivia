@@ -19,6 +19,7 @@ import bo.phishshield.backend.analisis.domain.port.out.ModeloIaRepositoryPort;
 import bo.phishshield.backend.analisis.domain.port.out.ReglaDeteccionRepositoryPort;
 import bo.phishshield.backend.analisis.domain.service.IndicadorIa;
 import bo.phishshield.backend.analisis.domain.service.MotorReglasUrl;
+import bo.phishshield.backend.analisis.domain.service.ReglaHostingConMarca;
 import bo.phishshield.backend.analisis.domain.service.ReglaListaNegra;
 import bo.phishshield.backend.analisis.domain.service.ReglaTyposquatting;
 import bo.phishshield.backend.analisis.domain.service.ReglaUrl;
@@ -200,7 +201,9 @@ public class AnalizarUrlUseCase {
         if (url.hostEsIpLiteral() || listaBlanca.contains(url.getDominioRegistrable())) {
             return Optional.empty();
         }
-        return modeloIa.predecir(url.getOriginal());
+        // La forma normalizada: con esquema y con el host en punycode, que es
+        // el host que el navegador abre de verdad.
+        return modeloIa.predecir(url.getNormalizada());
     }
 
     /**
@@ -242,6 +245,7 @@ public class AnalizarUrlUseCase {
         List<ReglaUrl> todas = new ArrayList<>(reglasBase);
         if (!oficiales.isEmpty()) {
             todas.add(new ReglaTyposquatting(oficiales, listaBlanca));
+            todas.add(new ReglaHostingConMarca(oficiales, listaBlanca));
         }
         if (!listaNegra.isEmpty()) {
             todas.add(new ReglaListaNegra(listaNegra));

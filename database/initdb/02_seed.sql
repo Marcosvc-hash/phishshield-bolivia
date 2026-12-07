@@ -62,6 +62,11 @@ INSERT INTO reglas_deteccion (codigo, descripcion, categoria, peso) VALUES
     ('URL_LISTA_NEGRA',     'El dominio figura en la lista negra de PhishShield',            'url',        70.00),
     ('URL_RUTA_SENSIBLE',   'La ruta contiene palabras sensibles (login, cuenta, clave, pin...)', 'url',   10.00),
     ('IA_MODELO_URL',       'El modelo de IA estima phishing por el dominio (aporte = probabilidad x peso)', 'url', 40.00),
+    -- Desde V19: hosting gratuito con marca, arroba antes del host, homoglifos y acortadores
+    ('URL_HOSTING_MARCA',   'Hosting gratuito con la marca o el dominio de una entidad conocida', 'url',   50.00),
+    ('URL_USERINFO',        'Arroba antes del dominio: el navegador abre otro sitio',        'url',        45.00),
+    ('URL_HOMOGLIFO',       'El dominio usa letras de otro alfabeto que imitan a las latinas', 'url',      40.00),
+    ('URL_ACORTADOR',       'Enlace acortado: no se puede ver el destino',                   'url',        15.00),
     ('TXT_URGENCIA',        'Lenguaje de urgencia o amenaza de bloqueo de cuenta',           'contenido',  14.00),
     ('TXT_PIDE_CREDENCIAL', 'Solicita contraseña, PIN o código de verificación',             'contenido',  30.00),
     ('TXT_PREMIO',          'Promete premios, bonos o sorteos',                              'contenido',  12.00),

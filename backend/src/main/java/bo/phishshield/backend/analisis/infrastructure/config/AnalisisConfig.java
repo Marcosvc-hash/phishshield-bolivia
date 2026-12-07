@@ -9,7 +9,10 @@ import bo.phishshield.backend.analisis.domain.port.out.ListaNegraRepositoryPort;
 import bo.phishshield.backend.analisis.domain.port.out.ModeloIaPort;
 import bo.phishshield.backend.analisis.domain.port.out.ModeloIaRepositoryPort;
 import bo.phishshield.backend.analisis.domain.port.out.ReglaDeteccionRepositoryPort;
+import bo.phishshield.backend.analisis.domain.service.ReglaAcortador;
+import bo.phishshield.backend.analisis.domain.service.ReglaHomoglifo;
 import bo.phishshield.backend.analisis.domain.service.ReglaIpLiteral;
+import bo.phishshield.backend.analisis.domain.service.ReglaUserinfo;
 import bo.phishshield.backend.analisis.domain.service.ReglaRutaSensible;
 import bo.phishshield.backend.analisis.domain.service.ReglaSinHttps;
 import bo.phishshield.backend.analisis.domain.service.ReglaSubdominios;
@@ -30,8 +33,9 @@ import java.util.List;
 public class AnalisisConfig {
 
     /**
-     * Reglas sin estado. ReglaTyposquatting y ReglaListaNegra no estan aca
-     * porque necesitan datos de la base que se leen en cada ejecucion.
+     * Reglas sin estado. ReglaTyposquatting, ReglaListaNegra y
+     * ReglaHostingConMarca no estan aca porque necesitan datos de la base que
+     * se leen en cada ejecucion.
      */
     @Bean
     public List<ReglaUrl> reglasUrlBase() {
@@ -40,7 +44,10 @@ public class AnalisisConfig {
                 new ReglaSinHttps(),
                 new ReglaTldSospechoso(),
                 new ReglaSubdominios(),
-                new ReglaRutaSensible()
+                new ReglaRutaSensible(),
+                new ReglaUserinfo(),
+                new ReglaAcortador(),
+                new ReglaHomoglifo()
         );
     }
 

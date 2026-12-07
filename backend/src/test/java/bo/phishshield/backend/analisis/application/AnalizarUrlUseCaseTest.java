@@ -21,7 +21,10 @@ import bo.phishshield.backend.analisis.domain.port.out.ListaNegraRepositoryPort;
 import bo.phishshield.backend.analisis.domain.port.out.ModeloIaPort;
 import bo.phishshield.backend.analisis.domain.port.out.ModeloIaRepositoryPort;
 import bo.phishshield.backend.analisis.domain.port.out.ReglaDeteccionRepositoryPort;
+import bo.phishshield.backend.analisis.domain.service.ReglaAcortador;
+import bo.phishshield.backend.analisis.domain.service.ReglaHomoglifo;
 import bo.phishshield.backend.analisis.domain.service.ReglaIpLiteral;
+import bo.phishshield.backend.analisis.domain.service.ReglaUserinfo;
 import bo.phishshield.backend.analisis.domain.service.ReglaRutaSensible;
 import bo.phishshield.backend.analisis.domain.service.ReglaSinHttps;
 import bo.phishshield.backend.analisis.domain.service.ReglaSubdominios;
@@ -112,6 +115,10 @@ class AnalizarUrlUseCaseTest {
             pesos.put("URL_LISTA_NEGRA", new BigDecimal("70.00"));
             pesos.put("URL_RUTA_SENSIBLE", new BigDecimal("10.00"));
             pesos.put("IA_MODELO_URL", new BigDecimal("40.00"));
+            pesos.put("URL_HOSTING_MARCA", new BigDecimal("50.00"));
+            pesos.put("URL_USERINFO", new BigDecimal("45.00"));
+            pesos.put("URL_HOMOGLIFO", new BigDecimal("40.00"));
+            pesos.put("URL_ACORTADOR", new BigDecimal("15.00"));
             return pesos;
         }
 
@@ -222,7 +229,10 @@ class AnalizarUrlUseCaseTest {
                 new ReglaSinHttps(),
                 new ReglaTldSospechoso(),
                 new ReglaSubdominios(),
-                new ReglaRutaSensible()
+                new ReglaRutaSensible(),
+                new ReglaUserinfo(),
+                new ReglaAcortador(),
+                new ReglaHomoglifo()
         );
         return new AnalizarUrlUseCase(base, repositorio, new PesosFijos(),
                 new DominiosFijos(), listaNegra, listaBlanca,
@@ -633,7 +643,8 @@ class AnalizarUrlUseCaseTest {
 
     /**
      * Con la probabilidad real del modelo 1.0.0 para este host (0.9433):
-     * 57 + 0.9433 x 40 = 94.73, phishing.
+     * 0.9433 x 40 = 37.73, que sube al piso de 40 por pasar de 0.90.
+     * 57 + 40 = 97, phishing.
      */
     @Test
     void pagos_ende_xyz_con_ia_queda_como_phishing() {
@@ -641,8 +652,8 @@ class AnalizarUrlUseCaseTest {
 
         Analisis resultado = analizar("https://pagos-ende.xyz/");
 
-        assertEquals(new BigDecimal("37.73"), indicadorIa(resultado).orElseThrow().aporte());
-        assertEquals(new BigDecimal("94.73"), resultado.getNivelRiesgo(), detalle(resultado));
+        assertEquals(new BigDecimal("40.00"), indicadorIa(resultado).orElseThrow().aporte());
+        assertEquals(new BigDecimal("97.00"), resultado.getNivelRiesgo(), detalle(resultado));
         assertEquals(Resultado.PHISHING, resultado.getResultado());
     }
 
@@ -749,17 +760,17 @@ class AnalizarUrlUseCaseTest {
                 .findFirst();
     }
 
-    /** Sin reglas activadas: el puntaje es solo el de la IA, 0.90 x 40 = 36. */
+    /** Sin reglas activadas: el puntaje es solo el de la IA, 0.85 x 40 = 34. */
     @Test
     void con_ia_sobre_el_umbral_suma_probabilidad_por_peso() {
-        modeloIa.responder("0.90", "tiene 3 subdominios", "el dominio contiene 'login'", "el dominio es largo");
+        modeloIa.responder("0.85", "tiene 3 subdominios", "el dominio contiene 'login'", "el dominio es largo");
 
         Analisis resultado = analizar("https://pagos-cuenta-segura.com/");
 
         Indicador ia = indicadorIa(resultado).orElseThrow(() -> new AssertionError(detalle(resultado)));
-        assertEquals(new BigDecimal("36.00"), ia.aporte());
-        assertEquals(new BigDecimal("36.00"), resultado.getNivelRiesgo(), detalle(resultado));
-        assertTrue(ia.valor().contains("90%"), ia.valor());
+        assertEquals(new BigDecimal("34.00"), ia.aporte());
+        assertEquals(new BigDecimal("34.00"), resultado.getNivelRiesgo(), detalle(resultado));
+        assertTrue(ia.valor().contains("85%"), ia.valor());
         assertTrue(ia.valor().contains("tiene 3 subdominios"), ia.valor());
         assertEquals(ID_MODELO_REAL, resultado.getIdModelo());
     }
@@ -866,5 +877,94 @@ class AnalizarUrlUseCaseTest {
         assertEquals(List.of("http://bnb.com.bo.verificar.cuenta.segura-login.xyz/"), modeloIa.consultadas);
         assertEquals(new BigDecimal("40.00"), indicadorIa(resultado).orElseThrow().aporte());
         assertEquals(ID_MODELO_REAL, resultado.getIdModelo());
+    }
+
+    /** Con 0.98 x 40 = 39,2 el sitio salia seguro; desde 0.90 la IA aporta al menos 40. */
+    @Test
+    void con_ia_muy_segura_el_sitio_queda_al_menos_sospechoso() {
+        modeloIa.responder("0.98");
+
+        Analisis resultado = analizar("https://pagos-cuenta-segura.com/");
+
+        assertEquals(new BigDecimal("40.00"), resultado.getNivelRiesgo(), detalle(resultado));
+        assertEquals(Resultado.SOSPECHOSO, resultado.getResultado());
+    }
+
+    // ---- Casos dificiles de la Etapa 2 (2026-12-07) ----
+
+    @Test
+    void hosting_gratuito_con_la_marca_del_banco_queda_como_sospechoso_sin_ia() {
+        // URL_HOSTING_MARCA 50 + typosquatting 45 (bancounion es la etiqueta del registrable) + ruta 10
+        Analisis resultado = analizar("https://bancounion.netlify.app/login");
+
+        assertTrue(detalle(resultado).contains("URL_HOSTING_MARCA=50"), detalle(resultado));
+        assertEquals(Resultado.PHISHING, resultado.getResultado(), detalle(resultado));
+    }
+
+    @Test
+    void la_marca_en_la_ruta_de_sites_google_tambien_cuenta() {
+        Analisis resultado = analizar("https://sites.google.com/view/bnb-bancaonline");
+
+        assertEquals(new BigDecimal("50.00"), resultado.getNivelRiesgo(), detalle(resultado));
+        assertEquals(Resultado.SOSPECHOSO, resultado.getResultado());
+    }
+
+    @Test
+    void la_arroba_antes_del_host_queda_como_sospechosa() {
+        // URL_USERINFO 45 + ruta 10; el host real es evil-site.com
+        Analisis resultado = analizar("https://bnb.com.bo@evil-site.com/login");
+
+        assertEquals("evil-site.com", resultado.getDominio());
+        assertEquals(new BigDecimal("55.00"), resultado.getNivelRiesgo(), detalle(resultado));
+        assertEquals(Resultado.SOSPECHOSO, resultado.getResultado());
+    }
+
+    @Test
+    void una_ip_en_decimal_se_reconoce_y_no_consulta_la_ia() {
+        modeloIa.responder("0.99");
+
+        // IP 30 + sin HTTPS 8 + ruta 10 = 48
+        Analisis resultado = analizar("http://3232235777/login");
+
+        assertTrue(modeloIa.consultadas.isEmpty());
+        assertEquals(new BigDecimal("48.00"), resultado.getNivelRiesgo(), detalle(resultado));
+        assertEquals(Resultado.SOSPECHOSO, resultado.getResultado());
+    }
+
+    @Test
+    void la_b_cirilica_ya_no_es_error_400_sino_sospechoso() {
+        // Homoglifo 40 + ruta 10; la IA recibe el host en punycode
+        Analisis resultado = analizar("https://bnЬ.com.bo/login");
+
+        assertEquals("xn--bn-nnc.com.bo", resultado.getDominio());
+        assertEquals(List.of("https://xn--bn-nnc.com.bo/login"), modeloIa.consultadas);
+        assertEquals(new BigDecimal("50.00"), resultado.getNivelRiesgo(), detalle(resultado));
+        assertEquals(Resultado.SOSPECHOSO, resultado.getResultado());
+    }
+
+    @Test
+    void el_acortador_avisa_con_peso_bajo() {
+        Analisis resultado = analizar("https://bit.ly/3abcd");
+
+        assertEquals(new BigDecimal("15.00"), resultado.getNivelRiesgo(), detalle(resultado));
+        assertEquals(Resultado.SEGURO, resultado.getResultado());
+    }
+
+    @Test
+    void sin_esquema_se_antepone_https() {
+        Analisis oficial = analizar("bnb.com.bo/login");
+        Analisis negra = analizar("bnb-bo-seguro.com");
+
+        assertEquals("https://bnb.com.bo/login", oficial.getContenido());
+        assertEquals(Resultado.SEGURO, oficial.getResultado(), detalle(oficial));
+        assertEquals(Resultado.PHISHING, negra.getResultado(), detalle(negra));
+    }
+
+    @Test
+    void cada_regla_nueva_tiene_su_codigo_registrado() {
+        List<String> codigos = casoDeUso().codigosDeReglas();
+
+        assertTrue(codigos.containsAll(List.of("URL_HOSTING_MARCA", "URL_USERINFO",
+                "URL_HOMOGLIFO", "URL_ACORTADOR")), codigos.toString());
     }
 }

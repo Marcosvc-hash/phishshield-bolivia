@@ -35,8 +35,8 @@ class VerificacionReglasAlArrancarTest {
                 null, null, null, null, null, null, null, null, Clock.systemDefaultZone());
 
         assertEquals(
-                List.of("URL_IP_LITERAL", "URL_SIN_HTTPS", "URL_TYPOSQUATTING", "URL_LISTA_NEGRA",
-                        "IA_MODELO_URL"),
+                List.of("URL_IP_LITERAL", "URL_SIN_HTTPS", "URL_TYPOSQUATTING", "URL_HOSTING_MARCA",
+                        "URL_LISTA_NEGRA", "IA_MODELO_URL"),
                 casoDeUso.codigosDeReglas());
     }
 }
