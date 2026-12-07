@@ -37,10 +37,21 @@ public class SesionPersistenceAdapter implements SesionRepositoryPort {
         return jpaRepository.findByRefreshTokenHash(hashToken).map(this::aDominio);
     }
 
+    /**
+     * Antes se leia la fila y se cambiaba en memoria: dos refrescos a la vez
+     * con el mismo token leian "no revocada" y los dos emitian tokens nuevos.
+     * Ahora decide la base con un solo UPDATE condicionado.
+     */
     @Override
     @Transactional
-    public void revocar(Long idSesion) {
-        jpaRepository.findById(idSesion).ifPresent(s -> s.setRevocada(true));
+    public boolean revocarSiVigente(Long idSesion) {
+        return jpaRepository.revocarSiVigente(idSesion) == 1;
+    }
+
+    @Override
+    @Transactional
+    public int revocarTodasDe(Long idUsuario) {
+        return jpaRepository.revocarTodasDe(idUsuario);
     }
 
     private SesionRefresco aDominio(SesionEntity e) {

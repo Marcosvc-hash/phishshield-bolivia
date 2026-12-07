@@ -2,6 +2,7 @@ package bo.phishshield.backend.usuario.application;
 
 import bo.phishshield.backend.shared.domain.model.Rol;
 import bo.phishshield.backend.usuario.domain.model.CredencialesInvalidasException;
+import bo.phishshield.backend.usuario.domain.model.CuentaBloqueadaException;
 import bo.phishshield.backend.usuario.domain.model.CuentaNoHabilitadaException;
 import bo.phishshield.backend.usuario.domain.model.EstadoUsuario;
 import bo.phishshield.backend.usuario.domain.model.EventoAcceso;
@@ -49,20 +50,55 @@ class IniciarSesionUseCaseTest {
         @Override public boolean existeEmail(String email) { return buscarPorEmail(email).isPresent(); }
     }
 
-    /** "Hashea" anteponiendo un prefijo: basta para probar la logica sin BCrypt. */
+    /** "Hashea" anteponiendo un prefijo: basta para probar la logica sin BCrypt. Cuenta las comparaciones. */
     static class HasherFalso implements PasswordHasherPort {
+        final List<String> comparadosContra = new ArrayList<>();
+
         @Override public String hashear(String plana) { return "hash:" + plana; }
-        @Override public boolean coincide(String plana, String hash) { return hash.equals("hash:" + plana); }
+        @Override public boolean coincide(String plana, String hash) {
+            comparadosContra.add(hash);
+            return hash.equals("hash:" + plana);
+        }
     }
 
+    /** Las sesiones son records: revocar reemplaza la fila, como un UPDATE. */
     static class SesionesEnMemoria implements SesionRepositoryPort {
         final List<SesionRefresco> sesiones = new ArrayList<>();
+        private long siguienteId = 1;
 
-        @Override public SesionRefresco guardar(SesionRefresco s) { sesiones.add(s); return s; }
+        @Override public SesionRefresco guardar(SesionRefresco s) {
+            SesionRefresco conId = new SesionRefresco(siguienteId++, s.idUsuario(), s.hashToken(),
+                    s.expiraEn(), s.revocada(), s.userAgent());
+            sesiones.add(conId);
+            return conId;
+        }
         @Override public Optional<SesionRefresco> buscarPorHash(String hash) {
             return sesiones.stream().filter(s -> s.hashToken().equals(hash)).findFirst();
         }
-        @Override public void revocar(Long idSesion) { }
+        @Override public boolean revocarSiVigente(Long idSesion) {
+            for (int i = 0; i < sesiones.size(); i++) {
+                SesionRefresco s = sesiones.get(i);
+                if (s.id().equals(idSesion) && !s.revocada()) {
+                    sesiones.set(i, revocada(s));
+                    return true;
+                }
+            }
+            return false;
+        }
+        @Override public int revocarTodasDe(Long idUsuario) {
+            int n = 0;
+            for (int i = 0; i < sesiones.size(); i++) {
+                SesionRefresco s = sesiones.get(i);
+                if (s.idUsuario().equals(idUsuario) && !s.revocada()) {
+                    sesiones.set(i, revocada(s));
+                    n++;
+                }
+            }
+            return n;
+        }
+        private static SesionRefresco revocada(SesionRefresco s) {
+            return new SesionRefresco(s.id(), s.idUsuario(), s.hashToken(), s.expiraEn(), true, s.userAgent());
+        }
     }
 
     private static final Instant AHORA = Instant.parse("2026-11-09T15:00:00Z");
@@ -70,15 +106,20 @@ class IniciarSesionUseCaseTest {
     private final UsuariosEnMemoria usuarios = new UsuariosEnMemoria();
     private final SesionesEnMemoria sesiones = new SesionesEnMemoria();
     private final List<EventoAcceso> accesos = new ArrayList<>();
+    private final HasherFalso hasher = new HasherFalso();
 
-    private final IniciarSesionUseCase casoDeUso = new IniciarSesionUseCase(
-            usuarios,
-            new HasherFalso(),
-            u -> new TokenAcceso("jwt-de-" + u.getEmail(), OffsetDateTime.ofInstant(AHORA, ZoneOffset.UTC)),
-            sesiones,
-            accesos::add,
-            Clock.fixed(AHORA, ZoneOffset.UTC),
-            Duration.ofDays(7));
+    private IniciarSesionUseCase casoDeUsoEn(Instant momento) {
+        return new IniciarSesionUseCase(
+                usuarios,
+                hasher,
+                u -> new TokenAcceso("jwt-de-" + u.getEmail(), OffsetDateTime.ofInstant(momento, ZoneOffset.UTC)),
+                sesiones,
+                accesos::add,
+                Clock.fixed(momento, ZoneOffset.UTC),
+                Duration.ofDays(7));
+    }
+
+    private final IniciarSesionUseCase casoDeUso = casoDeUsoEn(AHORA);
 
     private Usuario agregarUsuario(String email, String contrasena, EstadoUsuario estado) {
         Usuario usuario = new Usuario(1L, UUID.randomUUID(), null, "Carlos", "Mamani",
@@ -144,5 +185,89 @@ class IniciarSesionUseCaseTest {
 
         assertTrue(sesiones.sesiones.isEmpty());
         assertEquals("cuenta_inactivo", accesos.get(0).motivo());
+    }
+
+    // ---- Bloqueo temporal (S3) ----
+
+    @Test
+    void cuatro_intentos_fallidos_todavia_no_bloquean() {
+        Usuario usuario = agregarUsuario("carlos@andina.bo", "clave-segura-1", EstadoUsuario.ACTIVO);
+
+        for (int i = 0; i < 4; i++) {
+            assertThrows(CredencialesInvalidasException.class, () -> login("carlos@andina.bo", "mala"));
+        }
+
+        assertEquals(4, usuario.getIntentosFallidos());
+        assertNull(usuario.getBloqueadoHasta());
+        login("carlos@andina.bo", "clave-segura-1");   // sigue pudiendo entrar
+    }
+
+    @Test
+    void el_quinto_intento_fallido_bloquea_15_minutos_y_lo_avisa() {
+        Usuario usuario = agregarUsuario("carlos@andina.bo", "clave-segura-1", EstadoUsuario.ACTIVO);
+        for (int i = 0; i < 4; i++) {
+            assertThrows(CredencialesInvalidasException.class, () -> login("carlos@andina.bo", "mala"));
+        }
+
+        CuentaBloqueadaException ex = assertThrows(CuentaBloqueadaException.class,
+                () -> login("carlos@andina.bo", "mala"));
+
+        OffsetDateTime hasta = OffsetDateTime.ofInstant(AHORA, ZoneOffset.UTC).plusMinutes(15);
+        assertEquals(hasta, usuario.getBloqueadoHasta());
+        assertEquals(hasta, ex.getHasta());
+        assertTrue(ex.getMessage().contains("15 minutos"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("11:15"), ex.getMessage());   // 15:15 UTC = 11:15 en Bolivia
+    }
+
+    @Test
+    void bloqueada_ni_la_contrasena_correcta_entra_ni_se_compara() {
+        agregarUsuario("carlos@andina.bo", "clave-segura-1", EstadoUsuario.ACTIVO);
+        for (int i = 0; i < 5; i++) {
+            assertThrows(RuntimeException.class, () -> login("carlos@andina.bo", "mala"));
+        }
+        int comparacionesAntes = hasher.comparadosContra.size();
+
+        assertThrows(CuentaBloqueadaException.class, () -> login("carlos@andina.bo", "clave-segura-1"));
+
+        assertEquals(comparacionesAntes, hasher.comparadosContra.size(), "No debio comparar la contraseña");
+        assertTrue(sesiones.sesiones.isEmpty());
+        assertEquals("cuenta_bloqueada_temporalmente", accesos.getLast().motivo());
+    }
+
+    @Test
+    void pasados_15_minutos_puede_entrar_y_el_bloqueo_se_limpia() {
+        Usuario usuario = agregarUsuario("carlos@andina.bo", "clave-segura-1", EstadoUsuario.ACTIVO);
+        for (int i = 0; i < 5; i++) {
+            assertThrows(RuntimeException.class, () -> login("carlos@andina.bo", "mala"));
+        }
+
+        IniciarSesionUseCase despues = casoDeUsoEn(AHORA.plus(Duration.ofMinutes(15)));
+        despues.ejecutar(new ComandoIniciarSesion("carlos@andina.bo", "clave-segura-1", "127.0.0.1", "JUnit"));
+
+        assertNull(usuario.getBloqueadoHasta());
+        assertEquals(0, usuario.getIntentosFallidos());
+    }
+
+    @Test
+    void un_login_correcto_reinicia_el_contador() {
+        Usuario usuario = agregarUsuario("carlos@andina.bo", "clave-segura-1", EstadoUsuario.ACTIVO);
+        for (int i = 0; i < 4; i++) {
+            assertThrows(CredencialesInvalidasException.class, () -> login("carlos@andina.bo", "mala"));
+        }
+        login("carlos@andina.bo", "clave-segura-1");
+        assertThrows(CredencialesInvalidasException.class, () -> login("carlos@andina.bo", "mala"));
+
+        assertEquals(1, usuario.getIntentosFallidos());
+        assertNull(usuario.getBloqueadoHasta());
+    }
+
+    // ---- BCrypt de relleno (N3) ----
+
+    @Test
+    void con_un_email_inexistente_igual_compara_contra_el_hash_de_relleno() {
+        assertThrows(CredencialesInvalidasException.class, () -> login("nadie@andina.bo", "lo-que-sea"));
+
+        assertEquals(1, hasher.comparadosContra.size(), "Debio ejecutar una comparación, como con un email real");
+        assertTrue(hasher.comparadosContra.get(0).startsWith("hash:relleno-"));
     }
 }

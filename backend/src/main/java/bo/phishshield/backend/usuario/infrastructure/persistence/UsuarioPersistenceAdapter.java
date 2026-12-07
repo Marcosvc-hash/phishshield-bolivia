@@ -82,6 +82,7 @@ public class UsuarioPersistenceAdapter implements UsuarioRepositoryPort {
         entidad.setEstado(usuario.getEstado().aValorBd());
         entidad.setIntentosFallidos((short) usuario.getIntentosFallidos());
         entidad.setUltimoLogin(usuario.getUltimoLogin());
+        entidad.setBloqueadoHasta(usuario.getBloqueadoHasta());
         entidad.setActualizadoEn(ahora);
 
         return aDominio(jpaRepository.save(entidad));
@@ -106,7 +107,8 @@ public class UsuarioPersistenceAdapter implements UsuarioRepositoryPort {
                 entidad.getEmailVerificado(),
                 entidad.getIntentosFallidos(),
                 entidad.getUltimoLogin(),
-                entidad.getCreadoEn()
+                entidad.getCreadoEn(),
+                entidad.getBloqueadoHasta()
         );
     }
 }

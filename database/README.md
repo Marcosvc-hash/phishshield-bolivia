@@ -174,6 +174,7 @@ ejecutar más de una vez). Todo cambio se escribe en los dos lugares: en
 | `V19__reglas_url_nuevas.sql` | Registra 4 reglas de URL: `URL_HOSTING_MARCA` (50, hosting gratuito con la marca de una entidad), `URL_USERINFO` (45, arroba antes del host), `URL_HOMOGLIFO` (40, letras de otro alfabeto) y `URL_ACORTADOR` (15, destino oculto). Idempotente; no borra filas. En bases nuevas ya vienen en `initdb/02_seed.sql`. Medición en `ia/datos_evaluacion/medicion_sistema.md` |
 | `V20__analisis_de_ejemplo_vencidos.sql` | Los 4 análisis de ejemplo de la semilla (puntajes escritos a mano; se reconocen por usar los modelos de ejemplo) reciben `calculado_en` y, si su fecha es de los últimos 30 días, pasan a hace 31 días: la caché de 24 h nunca los devuelve. Idempotente (solo filas con `calculado_en` NULL); no borra filas. En bases nuevas ya viene en `initdb/02_seed.sql` |
 | `V21__reglas_sin_codigo_y_sin_educacion.sql` | Pone `activa = FALSE` en las 7 reglas sin código en el backend (`TXT_*`, `MAIL_*`, `IMG_LOGO_ALTERADO`, `URL_DOMINIO_NUEVO`; no se borran porque los análisis de ejemplo las citan) y elimina `lecciones` y `progreso_lecciones` (**borra datos**: solo los de ejemplo; excepción autorizada como V18). Después de V21 todas las bases tienen las mismas 13 tablas. Reemplaza a la rama `feature/quitar-educacion`. Idempotente |
+| `V22__bloqueo_temporal_usuarios.sql` | Agrega `usuarios.bloqueado_hasta` (admite NULL): 5 contraseñas incorrectas seguidas bloquean la cuenta 15 minutos y el login responde 423. Las filas existentes quedan en NULL; no borra datos. **El backend la necesita**: sin ella no arranca (`ddl-auto: validate`). En bases nuevas ya viene en `initdb/01_schema.sql`. Idempotente (`ADD COLUMN IF NOT EXISTS`) |
 
 `initdb/04_qa.sql` se quitó al separar el TQA: una base nueva ya no crea tablas `qa_*`. V12, V13 y V15 se
 conservan como historia; al recrear una base aplicando todas las migraciones, V18 quita esas tablas al final.
@@ -204,6 +205,7 @@ Get-Content database\migraciones\V19__reglas_url_nuevas.sql | docker exec -i phi
 Get-Content database\migraciones\V20__analisis_de_ejemplo_vencidos.sql | docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction
 # V21 borra las tablas de educacion: respaldo previo
 Get-Content database\migraciones\V21__reglas_sin_codigo_y_sin_educacion.sql | docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction
+Get-Content database\migraciones\V22__bloqueo_temporal_usuarios.sql | docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction
 ```
 
 ```bash
@@ -230,6 +232,7 @@ docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STO
 docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction < database/migraciones/V20__analisis_de_ejemplo_vencidos.sql
 # V21 borra las tablas de educacion: respaldo previo
 docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction < database/migraciones/V21__reglas_sin_codigo_y_sin_educacion.sql
+docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction < database/migraciones/V22__bloqueo_temporal_usuarios.sql
 ```
 
 ### Base de pruebas `phishshield_qa`
@@ -305,7 +308,7 @@ cat backup.sql | docker exec -i phishshield-db psql -U phishshield -d phishshiel
 Ya no están: el módulo educativo (`lecciones`, `progreso_lecciones`; lo quita V21) y las 6 tablas
 `qa_*` del Centro de Pruebas (las quita V18; viven en `phishshield_tqa`). Una instalación nueva, la
 base real y `phishshield_qa` tienen exactamente el mismo esquema: comprobado el 2026-12-07 comparando
-tablas, columnas, restricciones, índices, vistas y triggers (369 objetos iguales).
+tablas, columnas, restricciones, índices, vistas y triggers (370 objetos iguales con V22).
 
 Relaciones principales:
 

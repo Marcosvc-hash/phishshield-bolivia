@@ -71,6 +71,8 @@ CREATE TABLE usuarios (
     email_verificado  BOOLEAN      NOT NULL DEFAULT FALSE,
     intentos_fallidos SMALLINT     NOT NULL DEFAULT 0,
     ultimo_login      TIMESTAMPTZ,
+    -- Bloqueo temporal por intentos fallidos (5 seguidos = 15 min); NULL = sin bloqueo (V22)
+    bloqueado_hasta   TIMESTAMPTZ,
     creado_en         TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     actualizado_en    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
 
