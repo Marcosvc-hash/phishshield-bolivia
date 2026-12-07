@@ -16,7 +16,7 @@ y no tiene experiencia previa en Java: respóndele en español sencillo.
    Commits en español y en imperativo.
 4. **Dominio limpio:** ningún archivo dentro de un paquete `domain/` puede importar
    `org.springframework` ni `jakarta.persistence` (el docente lo verifica). Comprobarlo con
-   `git grep -nE "import (org\.springframework|jakarta\.persistence)" -- "backend/src/main/java/**/domain/**"`,
+   `git grep -nE "import (org\.springframework|jakarta\.persistence)" -- "backend/src/main/java/**/domain/**" "qa-backend/src/main/java/**/domain/**"`,
    que no debe devolver nada.
 5. **Código para revisar:** mostrar el archivo o el método completo, nunca fragmentos sueltos.
 6. **Secretos:** nunca subir contraseñas ni claves; van en `.env` (ignorado por git) o en
@@ -36,17 +36,17 @@ y no tiene experiencia previa en Java: respóndele en español sencillo.
 - `backend/`: Spring Boot 4.1 + Java 25, Maven Wrapper (`mvnw.cmd`).
 - `frontend/`: Angular 22 + TypeScript 6, pruebas con Vitest.
 - `database/`: PostgreSQL 18 en Docker (contenedor `phishshield-db`).
-  - `initdb/01_schema.sql` (15 tablas), `initdb/02_seed.sql`, `initdb/03_vistas_panel_admin.sql`
-    (vistas del panel, igual que V8) y `initdb/04_qa.sql` (6 tablas `qa_*`, igual que V12): solo
-    corren con el volumen vacío.
-  - V12 se generó desde `04_qa.sql` convirtiendo los textos con tildes a `U&'...'`: si se cambia el
-    catálogo QA, hacerlo en una migración nueva (V13+) y en `04_qa.sql`, con el mismo método.
+  - `initdb/01_schema.sql` (15 tablas), `initdb/02_seed.sql` e `initdb/03_vistas_panel_admin.sql`
+    (vistas del panel, igual que V8): solo corren con el volumen vacío. `04_qa.sql` se quitó al
+    separar el centro de pruebas (2026-12-06).
   - `migraciones/V<n>__*.sql`: cambios para bases que ya existen.
+- `qa-backend/` y `qa-frontend/`: **PhishShield TQA**, el centro de pruebas como sistema aparte
+  (ver la sección "PhishShield TQA" más abajo). No forman parte de PhishShield.
 
 ## Arquitectura hexagonal del backend
 
 Paquete `bo.phishshield.backend`, organizado por verticales: `analisis`, `empresa`, `usuario`, `panel`,
-`historial`, `alerta`, `listas`, `auditoria`, `reporte`, `qa` y `shared` (ver `docs/guia-modulo-admin.md`).
+`historial`, `alerta`, `listas`, `auditoria`, `reporte` y `shared` (ver `docs/guia-modulo-admin.md`).
 Cada vertical se divide así:
 
 | Capa | Qué va ahí | Reglas |
@@ -110,28 +110,43 @@ Otros puntos del diseño:
 - Hash de una contraseña para la base: `backend/herramientas/GenerarHashBcrypt.java` (ver su
   comentario). Lee la contraseña por teclado y no la muestra.
 
-## Centro de Pruebas QA (vertical `qa`)
+## PhishShield TQA (centro de pruebas, sistema aparte)
 
-Bitácora y estado: `docs/qa/PROGRESO_QA.md` (leerla antes de tocar el módulo). Plan, matriz,
-defectos e informe en `docs/qa/`.
-- Pantalla `/admin/qa` y API `/api/admin/qa/**`: solo ADMIN (SeguridadConfig + `AlcanceDatos.soloPlataforma`).
+Desde el 2026-12-06 el Centro de Pruebas no es parte de PhishShield: es **PhishShield TQA**, que
+lo prueba desde afuera **solo por HTTP**. Bitácoras: `qa-backend/docs/PROGRESO_QA.md` (detallada)
+y `qa-backend/docs/PROGRESO_TQA.md` (vista de conjunto, §7 = la separación); leerlas antes de
+tocarlo. Plan, matriz, defectos e informe en `qa-backend/docs/`. README: `qa-backend/README.md`
+y `qa-frontend/README.md`.
+- `qa-backend/`: Spring Boot 4.1 + Java 25, puerto **8090**, paquete `bo.phishshield.qa` con las
+  verticales `pruebas` (el módulo), `auth` (login) y `shared`. Misma arquitectura hexagonal y
+  regla 4. Base propia **`phishshield_tqa`** (`qa-backend/database/`: `01_esquema.sql` sacado
+  con `pg_dump`, `02_semilla.sql` en ASCII con `U&'...'`).
+- `qa-frontend/`: Angular 22, puerto **4300**; la URL del API sale solo de
+  `src/environments/environment.ts`. Login, `authGuard`, `invitadoGuard` e interceptor JWT.
+- Login: un solo administrador por variables (`QA_ADMIN_USUARIO`, `QA_ADMIN_HASH` en BCrypt) y JWT
+  HS256 con emisor `phishshield-tqa` (un token de PhishShield no sirve). Sin token de refresco
+  (dura `QA_JWT_DURACION`, 2 h). No hay roles: `AlcanceDatos` no existe en el TQA.
+- API `/api/qa/**` (todo exige sesión) y `/api/auth/login`.
+- **Protección:** `QA_BASE_URL` y `QA_FRONTEND_URL` deben estar en `QA_URLS_PERMITIDAS`; si no,
+  la ejecución responde 409 y el ejecutor no corre ningún caso. La pantalla muestra el destino y
+  pide confirmación antes de cada ejecución. PhishShield se levanta contra `phishshield_qa`.
 - Ejecuta pruebas reales con el JUnit Platform Launcher, un caso por vez, en un pool `@Async` de un
   hilo (`PlanificadorEjecucionAsync`). Una sola ejecución activa (índice único parcial en la base).
-- Los casos viven en `src/main`, en `qa/infrastructure/ejecutor/casos/{api,ui,carga}`, con
+- Los casos viven en `src/main`, en `pruebas/infrastructure/ejecutor/casos/{api,ui,carga}`, con
   `@Test @CasoQA("TC-...")`; al agregar una clase se suma a `RegistroCasosQA.CLASES`. Los
-  metadatos (objetivo, datos, esperado) están en `qa_casos`, no en el código.
+  metadatos (objetivo, datos, esperado) están en `qa_casos` de `phishshield_tqa`, no en el código.
 - Tipificación: solo **tipo** (funcional / no funcional) y **suite**. Nunca "positivo/negativo".
 - Estados: `AssertionError` → FAIL funcional; sin conexión o `FalloInfraestructuraException`
   → FAIL de infraestructura; `CasoNoEjecutableException` (falta configuración) → NOT_RUN; otra
   suposición no cumplida → SKIPPED.
 - La evidencia de API se enmascara (contraseña, tokens, `Authorization`). Las capturas de Playwright
-  van en `qa-evidencias/{id}/capturas/` y los reportes en `qa-evidencias/{id}/` (ignorada por git).
-- Protección: si el backend está conectado a una base que no es `*_qa` ni `prueba_*`, ningún caso
-  corre (salvo `QA_PERMITIR_BASE_REAL=true`). En vivo, siempre contra `phishshield_qa`.
+  van en `qa-backend/qa-evidencias/{id}/capturas/` y los reportes en `qa-backend/qa-evidencias/{id}/`
+  (ignorada por git; ahí se copiaron también las evidencias históricas de `backend/qa-evidencias/`).
 - Al terminar: PDF detallado (OpenPDF) + HTML resumido; correo opcional con `MAIL_*`; asistente
   de IA opcional con `ANTHROPIC_API_KEY` (Messages API por HTTP, nunca decide PASS/FAIL).
-- Si se cambia el catálogo (`qa_casos`): migración nueva + `04_qa.sql` (ASCII con `U&'...'`), y
-  `RegistroCasosQATest` revisa que cada `@CasoQA` exista en `04_qa.sql`.
+- Si se cambia el catálogo (`qa_casos`): cambiar `qa-backend/database/initdb/02_semilla.sql`
+  (ASCII con `U&'...'`) y `phishshield_tqa` con el mismo SQL. `RegistroCasosQATest` revisa que
+  cada `@CasoQA` exista en `02_semilla.sql`. Ya no se hacen migraciones de PhishShield para esto.
 
 ## Ejecutar
 
@@ -146,15 +161,25 @@ defectos e informe en `docs/qa/`.
   una sesión, genérala al azar sin imprimirla:
   `$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $env:JWT_SECRET = [Convert]::ToBase64String($b)`
 
-- **Variables del Centro de Pruebas** (en `backend/.env`, ignorado; ejemplo en `backend/.env.example`;
-  `levantar-backend-qa.ps1` las lee): `QA_BASE_URL`, `QA_FRONTEND_URL`, `QA_TEST_USER`,
-  `QA_TEST_PASSWORD` (si falta alguna, los casos que la necesitan quedan NOT_RUN), `QA_AMBIENTE`,
-  `QA_EVIDENCIAS_DIR`, `QA_PERMITIR_BASE_REAL`. Opcionales: `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`,
-  `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_STARTTLS` (correo) y `ANTHROPIC_API_KEY`, `QA_IA_MODELO` (asistente).
-  **Nunca mostrar ni commitear `QA_TEST_PASSWORD`, `MAIL_PASSWORD` ni `ANTHROPIC_API_KEY`.**
-- **Cobertura:** `.\mvnw.cmd test` genera `backend/target/site/jacoco/index.html` (JaCoCo).
-- **CI:** `.github/workflows/ci.yml` corre `mvnw test -Dtest='*Test'` (así quedan fuera `contextLoads`
-  y los casos falsos del ejecutor), `npm test`, `npm run build` y `pytest`.
+- **PhishShield TQA:** `qa-backend\herramientas\levantar-qa-backend.ps1` (8090; `-SinCorreo` para no
+  enviar correos) y `qa-frontend` con `$env:PORT = "4300"; npm start`. Antes: PhishShield con
+  `backend\herramientas\levantar-backend-qa.ps1` (contra `phishshield_qa`), su frontend en 4200 y la IA
+  en 8000. Pruebas: `.\mvnw.cmd test` en `qa-backend/` (`contextLoads` necesita `phishshield_tqa` y
+  `QA_DB_PASSWORD`; el script la toma del contenedor) y `npm test -- --watch=false` + `npm run build`
+  en `qa-frontend/`.
+- **Variables del TQA** (en `qa-backend/.env`, ignorado; ejemplo en `qa-backend/.env.example`;
+  `levantar-qa-backend.ps1` las lee): `QA_ADMIN_USUARIO`, `QA_ADMIN_HASH` (los crea
+  `crear-admin-tqa.ps1`, que deja además `QA_ADMIN_CONTRASENA_INICIAL`), `QA_JWT_SECRET`,
+  `QA_BASE_URL`, `QA_FRONTEND_URL`, `QA_URLS_PERMITIDAS`, `QA_TEST_USER`, `QA_TEST_PASSWORD` (los crea
+  `crear-usuario-qa.ps1`), `QA_IA_URL`, `QA_AMBIENTE`, `QA_EVIDENCIAS_DIR`, `QA_DB_*`. Opcionales:
+  `MAIL_*` (correo) y `ANTHROPIC_API_KEY`, `QA_IA_MODELO` (asistente). **Nunca mostrar ni commitear
+  `QA_ADMIN_HASH`, `QA_ADMIN_CONTRASENA_INICIAL`, `QA_JWT_SECRET`, `QA_TEST_PASSWORD`,
+  `MAIL_PASSWORD` ni `ANTHROPIC_API_KEY`.** `backend/.env` ya no lleva variables QA.
+- **Cobertura:** `.\mvnw.cmd test` genera `target/site/jacoco/index.html` en `backend/` y en
+  `qa-backend/`. Al 2026-12-06: PhishShield 254 pruebas, 59,4 % de líneas; TQA 141 pruebas, 70,7 %.
+- **CI:** `.github/workflows/ci.yml` corre, para `backend/` y `qa-backend/`, `mvnw test -Dtest='*Test'`
+  (así quedan fuera `contextLoads` y los casos falsos del ejecutor); `npm test` y `npm run build` en
+  `frontend/` y `qa-frontend/`; y `pytest` en `ia/`.
 
 ## Migraciones
 
@@ -181,28 +206,39 @@ defectos e informe en `docs/qa/`.
   `respaldo_antes_v11.dump` (mismo lugar). Sin V11 el backend no arranca (`ddl-auto: validate`).
 - **V12 aplicada en la base real (2026-11-17)**, con respaldo previo en `respaldo_antes_v12.dump`.
 - **La base real tiene 19 tablas**: 13 de `01_schema.sql` (faltan las de educación) + 6 `qa_*`.
-- **Base `phishshield_qa`** (mismo contenedor, creada el 2026-11-17): la usa el Centro de Pruebas QA
-  para no ensuciar la real. Se levanta el backend contra ella con
+- **Base `phishshield_qa`** (mismo contenedor, creada el 2026-11-17): la base de PhishShield que
+  prueba el TQA, para no ensuciar la real. Se levanta el backend contra ella con
   `backend\herramientas\levantar-backend-qa.ps1` (pone `DB_URL`). Cómo recrearla: `database/README.md`.
   El admin tiene la misma contraseña que en la base real (se copió el hash).
-- La migración de `feature/quitar-educacion` ya no puede ser V12: renumerarla al fusionar (V13 y
-  siguientes también están ocupadas por `feature/qa-automation`).
+- **Base `phishshield_tqa`** (mismo contenedor, creada el 2026-12-06): la del TQA. Datos copiados de
+  `phishshield_qa` (61 ejecuciones) más las 2 de `phishshield`; conteos en
+  `qa-backend/database/README.md`. Respaldos previos: `C:\respaldos-phishshield\*-antes-qa-separado-20261206-2258.dump`.
+- **V18 (`V18__quitar_modulo_qa.sql`) está preparada y NO aplicada**: borra las 6 tablas `qa_*` de
+  `phishshield` y `phishshield_qa`. Es la única migración que borra datos; aplicarla solo con
+  autorización y respaldo previo. Mientras no se aplique, la base real sigue con 19 tablas.
+- La migración de `feature/quitar-educacion` ya no puede ser V12: renumerarla al fusionar (de V13 a
+  V18 también están ocupadas).
 - **V13 a V17 aplicadas en la base real y en `phishshield_qa` (2026-11-24)**, con respaldos previos
   `respaldo_antes_v13.dump`, `_v16` y `_v17` (raíz del repo, ignorados). Todos los `.dump` tienen
   además una copia en `C:\respaldos-phishshield`.
 - **Una migración que cambie listas debe escribir un `DOMINIO_*` en `auditoria`** (como V16):
   si no, la caché de 24 h sigue devolviendo análisis calculados con las listas viejas.
 - **Usuario `qa.admin@phishshield.bo`** existe solo en `phishshield_qa` (lo crea
-  `backend\herramientas\crear-usuario-qa.ps1`); su contraseña está en `backend\.env`.
+  `qa-backend\herramientas\crear-usuario-qa.ps1`); su contraseña está en `qa-backend\.env`.
+- **Administrador del TQA `tqa.admin@phishshield.bo`**: solo existe en `qa-backend\.env`
+  (`QA_ADMIN_HASH`); su contraseña inicial está en `QA_ADMIN_CONTRASENA_INICIAL` del mismo archivo.
+- **Carrera conocida en el TQA (DEF-005, abierto)** (anterior a la separación, sin corregir): descargar un reporte justo
+  cuando termina la ejecución deja `estado_correo = pendiente` (`ObtenerReporteUseCase` guarda la
+  ejecución entera). Es **DEF-005**, abierto: ver `qa-backend/docs/REGISTRO_DEFECTOS.md`.
 - **Playwright:** Chromium se descarga una vez (`com.microsoft.playwright.CLI install chromium`) en
   `%LOCALAPPDATA%\ms-playwright`. Un `Playwright.create()` sin `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`
   descarga además Firefox y WebKit.
 - **Presupuesto de CSS:** Angular avisa si el CSS de un componente pasa de 4 kB; en el Centro de
-  Pruebas se resolvió separando `detalle-caso.ts`, no subiendo el límite.
+  Pruebas (hoy `qa-frontend`) se resolvió separando `detalle-caso.ts`, no subiendo el límite.
 - **Defectos** encontrados por el Centro de Pruebas: DEF-002 (el modelo solo no detecta
   typosquatting) sigue abierto, con plan para el modelo 1.1.0. DEF-001 (BancoSol, V16), DEF-003
   (evidencia binaria) y DEF-004 (falso positivo de `xangosol.com`, V17) están verificados. Ver
-  `docs/qa/REGISTRO_DEFECTOS.md`; no se corrigen sin aprobación.
+  `qa-backend/docs/REGISTRO_DEFECTOS.md`; no se corrigen sin aprobación.
 - **`maria.quispe@andina.bo` (ADMIN_EMPRESA)** tiene una contraseña de prueba solo en
   `phishshield_qa` (2026-11-24); se le dio al usuario en el chat y no está en ningún archivo.
 - **Asistente de IA del Centro de Pruebas:** probado solo con pruebas automáticas; la prueba con la
@@ -216,7 +252,8 @@ defectos e informe en `docs/qa/`.
 
 - Commits en español y en imperativo, por ejemplo `Agregar validación de URL en el adaptador REST`.
 - Una rama `feature/nombre-corto` por tarea; antes de empezar, revisar `git status` (si hay cambios sin commitear, preguntar).
-- Antes de proponer un merge a `main`: `mvnw test`, `npm test` y `pytest` (en `ia/`) deben pasar.
+- Antes de proponer un merge a `main`: `mvnw test` y `npm test` (en PhishShield y en el TQA) y
+  `pytest` (en `ia/`) deben pasar.
 - **Nunca hacer push ni merge a `main` sin preguntar.**
 - **Nunca ejecutar `docker compose down -v`** ni nada que borre datos de la base.
 - No afirmar que algo funciona sin haberlo ejecutado.

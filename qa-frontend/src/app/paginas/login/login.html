@@ -1,0 +1,57 @@
+<main class="pantalla">
+  <app-panel-marca />
+
+  <section class="lado-formulario">
+    <form class="caja" (ngSubmit)="entrar()" novalidate>
+      <div class="encabezado">
+        <h1>Iniciar sesión</h1>
+        <p class="subtitulo">Ingrese con el administrador de PhishShield TQA. No es su cuenta de PhishShield.</p>
+      </div>
+
+      <div class="campo" [class.invalido]="errorUsuario()">
+        <label class="campo-etiqueta" for="usuario">Usuario</label>
+        <div class="entrada-con-icono">
+          <app-icono nombre="usuario" [tamano]="18" />
+          <input id="usuario" name="usuario" type="text" class="entrada" autocomplete="username"
+                 placeholder="tqa.admin@phishshield.bo" [(ngModel)]="usuario" [disabled]="enviando()"
+                 (blur)="tocado.usuario = true"
+                 [attr.aria-invalid]="errorUsuario() ? 'true' : null"
+                 [attr.aria-describedby]="errorUsuario() ? 'usuario-error' : null" />
+        </div>
+        @if (errorUsuario()) {
+          <p id="usuario-error" class="campo-error"><app-icono nombre="info" [tamano]="14" /> {{ errorUsuario() }}</p>
+        }
+      </div>
+
+      <div class="campo" [class.invalido]="errorContrasena()">
+        <label class="campo-etiqueta" for="contrasena">Contraseña</label>
+        <div class="entrada-con-icono">
+          <app-icono nombre="candado" [tamano]="18" />
+          <input id="contrasena" name="contrasena" class="entrada con-boton" autocomplete="current-password"
+                 [type]="mostrarContrasena() ? 'text' : 'password'"
+                 [(ngModel)]="contrasena" [disabled]="enviando()" (blur)="tocado.contrasena = true"
+                 [attr.aria-invalid]="errorContrasena() ? 'true' : null"
+                 [attr.aria-describedby]="errorContrasena() ? 'contrasena-error' : null" />
+          <button type="button" class="btn btn-icono"
+                  [attr.aria-label]="mostrarContrasena() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                  [attr.aria-pressed]="mostrarContrasena()" (click)="mostrarContrasena.set(!mostrarContrasena())">
+            <app-icono [nombre]="mostrarContrasena() ? 'ojo-tachado' : 'ojo'" [tamano]="18" />
+          </button>
+        </div>
+        @if (errorContrasena()) {
+          <p id="contrasena-error" class="campo-error"><app-icono nombre="info" [tamano]="14" /> {{ errorContrasena() }}</p>
+        }
+      </div>
+
+      @if (error()) {
+        <p class="aviso error" role="alert"><app-icono nombre="x-circulo" [tamano]="18" /> {{ error() }}</p>
+      }
+
+      <button type="submit" class="btn btn-primario btn-lg btn-bloque" [disabled]="enviando()">
+        @if (enviando()) { <span class="girador" aria-hidden="true"></span> Entrando… } @else { Entrar }
+      </button>
+
+      <p class="pie">El administrador se configura en <code>qa-backend/.env</code> (QA_ADMIN_USUARIO y QA_ADMIN_HASH).</p>
+    </form>
+  </section>
+</main>

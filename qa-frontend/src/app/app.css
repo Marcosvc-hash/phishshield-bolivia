@@ -1,0 +1,4 @@
+/*
+ * App solo contiene el <router-outlet>. Cada pagina trae sus propios estilos;
+ * tablas y avisos compartidos viven en src/styles.css.
+ */

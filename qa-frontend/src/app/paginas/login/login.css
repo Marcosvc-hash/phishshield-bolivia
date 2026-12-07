@@ -1,0 +1,11 @@
+.pantalla { display: grid; grid-template-columns: minmax(380px, 5fr) 7fr; min-height: 100vh; background: var(--superficie); }
+.lado-formulario { display: flex; align-items: center; justify-content: center; padding: var(--esp-8) var(--esp-6); }
+.caja { display: flex; flex-direction: column; gap: var(--esp-5); width: 100%; max-width: 400px; }
+.encabezado h1 { font-size: var(--t-2xl); font-weight: 700; letter-spacing: -0.025em; }
+.subtitulo { margin-top: var(--esp-2); color: var(--texto-2); }
+.pie { text-align: center; font-size: var(--t-sm); color: var(--texto-3); }
+
+@media (max-width: 900px) {
+  .pantalla { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .lado-formulario { align-items: flex-start; padding: var(--esp-7) var(--esp-4); }
+}

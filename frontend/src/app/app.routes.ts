@@ -76,12 +76,7 @@ export const routes: Routes = [
         canActivate: [rolGuard('ADMIN', 'ADMIN_EMPRESA')],
         loadComponent: () => import('./paginas/admin/reportes/reportes').then((m) => m.Reportes)
       },
-      {
-        path: 'qa',
-        title: 'Centro de Pruebas',
-        canActivate: [rolGuard('ADMIN')],
-        loadComponent: () => import('./paginas/admin/qa/qa').then((m) => m.Qa)
-      },
+      // El Centro de Pruebas ya no vive aqui: es la app aparte PhishShield TQA (qa-frontend/)
     ]
   },
   { path: '**', redirectTo: '' }
