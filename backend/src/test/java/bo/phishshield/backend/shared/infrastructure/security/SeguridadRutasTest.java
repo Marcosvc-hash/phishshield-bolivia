@@ -82,9 +82,19 @@ class SeguridadRutasTest {
     void el_admin_de_empresa_no_entra_a_las_rutas_de_plataforma() throws Exception {
         String token = tokenDe(Rol.ADMIN_EMPRESA);
         for (String ruta : List.of("/api/admin/auditoria", "/api/admin/auditoria/acciones",
-                "/api/admin/dominios", "/api/admin/entidades", "/api/admin/qa/casos", "/api/admin/qa/ejecuciones")) {
+                "/api/admin/dominios", "/api/admin/entidades")) {
             mvc.perform(get(ruta).header("Authorization", "Bearer " + token))
                     .andExpect(status().isForbidden());
+        }
+    }
+
+    /** El Centro de Pruebas se separo a qa-backend/ (PhishShield TQA): su API ya no existe aqui. */
+    @Test
+    void el_centro_de_pruebas_ya_no_existe_en_phishshield() throws Exception {
+        String token = tokenDe(Rol.ADMIN);
+        for (String ruta : List.of("/api/admin/qa", "/api/admin/qa/casos", "/api/admin/qa/ejecuciones")) {
+            mvc.perform(get(ruta).header("Authorization", "Bearer " + token))
+                    .andExpect(status().isNotFound());
         }
     }
 

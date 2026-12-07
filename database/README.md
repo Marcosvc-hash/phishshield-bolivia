@@ -30,7 +30,9 @@ docker compose up -d
 
 Eso es todo. En la primera ejecución Docker descarga la imagen, crea la base
 `phishshield` y ejecuta en orden `initdb/01_schema.sql`, `02_seed.sql`,
-`03_vistas_panel_admin.sql` y `04_qa.sql` (Centro de Pruebas QA).
+`03_vistas_panel_admin.sql`. (Las tablas del Centro de Pruebas ya no se crean: el
+centro de pruebas es ahora PhishShield TQA, con su propia base `phishshield_tqa`;
+ver `qa-backend/database/README.md`.)
 
 Comprobá que arrancó bien:
 
@@ -168,6 +170,10 @@ ejecutar más de una vez). Todo cambio se escribe en los dos lugares: en
 | `V15__caso_qa_reportes.sql` | Agrega al catálogo QA el caso `TC-REG-009` (reporte de una empresa por API) y actualiza el objetivo de `TC-E2E-001`. No borra filas. En bases nuevas ya viene en `initdb/04_qa.sql` |
 | `V16__entidad_bancosol.sql` | Corrige **DEF-001**: agrega BancoSol a `entidades_suplantadas` (dominio oficial `bancosol.com.bo`, tipo `banco`) y su dominio a la lista blanca, y registra un `DOMINIO_AGREGADO` en `auditoria` para que la caché de análisis no devuelva resultados anteriores. Así `URL_TYPOSQUATTING` detecta `bancosoI.com.bo`. No borra filas. En bases nuevas ya viene en `initdb/02_seed.sql` |
 | `V17__lista_blanca_xangosol.sql` | Corrige **DEF-004**: agrega `xangosol.com` a la lista blanca (sitio legítimo que desde V16 sumaba 45 puntos por parecerse a "bancosol") y registra un `DOMINIO_AGREGADO` en `auditoria`. No borra filas. En bases nuevas ya viene en `initdb/02_seed.sql` |
+| `V18__quitar_modulo_qa.sql` | **Preparada, NO aplicada (espera autorización).** Elimina las 6 tablas `qa_*` (V12): el Centro de Pruebas se separó como PhishShield TQA (`qa-backend/`, `qa-frontend/`) con su base `phishshield_tqa`, adonde se copiaron los datos. **Es la única migración que borra datos**: antes de aplicarla, respaldo con `pg_dump` y verificar los conteos de `qa-backend/database/README.md`. Idempotente (`DROP TABLE IF EXISTS`); no toca otras tablas ni `fn_set_actualizado_en()`. Probada en una base temporal (19 → 13 tablas) |
+
+`initdb/04_qa.sql` se quitó al separar el TQA: una base nueva ya no crea tablas `qa_*`. V12, V13 y V15 se
+conservan como historia; al recrear una base aplicando todas las migraciones, V18 quita esas tablas al final.
 
 Aplicarlas en orden, desde la raíz del repositorio:
 
@@ -189,6 +195,8 @@ Get-Content database\migraciones\V14__uuid_reportes.sql | docker exec -i phishsh
 Get-Content database\migraciones\V15__caso_qa_reportes.sql | docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction
 Get-Content database\migraciones\V16__entidad_bancosol.sql | docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction
 Get-Content database\migraciones\V17__lista_blanca_xangosol.sql | docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction
+# V18 borra las tablas qa_*: solo con autorizacion y despues de un respaldo
+# Get-Content database\migraciones\V18__quitar_modulo_qa.sql | docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction
 ```
 
 ```bash
@@ -209,21 +217,26 @@ docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STO
 docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction < database/migraciones/V15__caso_qa_reportes.sql
 docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction < database/migraciones/V16__entidad_bancosol.sql
 docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction < database/migraciones/V17__lista_blanca_xangosol.sql
+# V18 borra las tablas qa_*: solo con autorizacion y despues de un respaldo
+# docker exec -i phishshield-db psql -U phishshield -d phishshield -v ON_ERROR_STOP=1 --single-transaction < database/migraciones/V18__quitar_modulo_qa.sql
 ```
 
 ### Base de pruebas `phishshield_qa`
 
-El Centro de Pruebas QA ejecuta pruebas reales contra PhishShield: cada ejecución
-crea análisis, alertas, empresas y filas de auditoría, y las pruebas de carga pueden
+PhishShield TQA (`qa-backend/`, el centro de pruebas separado) ejecuta pruebas reales contra
+PhishShield por HTTP: cada ejecución crea análisis, alertas, empresas y filas de auditoría, y las pruebas de carga pueden
 crear miles. Para no ensuciar la base real, la demo usa otra base, `phishshield_qa`,
 en el mismo contenedor. Tiene la misma configuración de detección que la real
 (reglas, listas, entidades y modelos), y el admin entra con la misma contraseña que
 en la base real.
 
 Para levantar el backend contra ella: `backend/herramientas/levantar-backend-qa.ps1`.
+El TQA solo ejecuta si `QA_BASE_URL` y `QA_FRONTEND_URL` están en `QA_URLS_PERMITIDAS`
+(`qa-backend/.env`): ahí van solo las URL de esta instalación de pruebas.
 
 Para recrearla desde cero (Git Bash, desde la raíz del repositorio; **solo afecta a
-`phishshield_qa`**):
+`phishshield_qa`**). El bucle aplica todas las migraciones, V18 incluida: la base
+recreada ya no tiene tablas `qa_*`, que ahora viven en `phishshield_tqa`.
 
 ```bash
 export MSYS_NO_PATHCONV=1
@@ -236,10 +249,10 @@ done
 docker exec phishshield-db psql -U phishshield -d phishshield -Atc "SELECT format('UPDATE usuarios SET password_hash = %L WHERE email = %L;', password_hash, email) FROM usuarios WHERE email = 'admin@phishshield.bo'" | docker exec -i phishshield-db psql -U phishshield -d phishshield_qa -q
 ```
 
-Los casos del Centro de Pruebas inician sesión con un administrador propio,
+Los casos del TQA inician sesión en PhishShield con un administrador propio,
 `qa.admin@phishshield.bo`, que existe **solo en `phishshield_qa`**. Para crearlo (o
-cambiarle la contraseña) y dejar sus datos en `backend/.env`:
-`backend/herramientas/crear-usuario-qa.ps1`. La contraseña es aleatoria y no se muestra.
+cambiarle la contraseña) y dejar sus datos en `qa-backend/.env`:
+`qa-backend/herramientas/crear-usuario-qa.ps1`. La contraseña es aleatoria y no se muestra.
 
 Si una migración falta, el backend lo avisa al arrancar con un `WARN` del tipo
 "La regla URL_... existe en Java pero no en reglas_deteccion".
@@ -278,7 +291,7 @@ cat backup.sql | docker exec -i phishshield-db psql -U phishshield -d phishshiel
 | Operación | `analisis`, `analisis_indicadores`, `alertas`, `feedback_analisis` |
 | Educación | `lecciones`, `progreso_lecciones` |
 | Dashboard y trazabilidad | `reportes`, `auditoria` |
-| Centro de Pruebas QA (`04_qa.sql` / V12) | `qa_casos`, `qa_ejecuciones`, `qa_resultados`, `qa_pasos`, `qa_metricas`, `qa_lote_robustez` |
+| Centro de Pruebas QA (V12; las quita V18, pendiente; ahora en `phishshield_tqa`) | `qa_casos`, `qa_ejecuciones`, `qa_resultados`, `qa_pasos`, `qa_metricas`, `qa_lote_robustez` |
 
 Relaciones principales:
 

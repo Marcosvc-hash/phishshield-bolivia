@@ -214,7 +214,8 @@ public class CasosRegressionApi {
     @CasoQA("TC-REG-008")
     void rutasAdministrativasSinTokenDevuelven401(ContextoCaso ctx) {
         ctx.requiereBackend();
-        for (String ruta : List.of("/api/empresas", "/api/admin/panel", "/api/admin/qa/casos")) {
+        // El Centro de Pruebas ya no es parte de PhishShield: la tercera ruta es la de reportes (HU-17)
+        for (String ruta : List.of("/api/empresas", "/api/admin/panel", "/api/admin/reportes")) {
             ctx.paso("Enviar GET " + ruta + " sin el encabezado Authorization y verificar HTTP 401", () -> {
                 Response x = ctx.api().sinSesion().get(ruta);
                 ctx.observar("HTTP " + x.statusCode());

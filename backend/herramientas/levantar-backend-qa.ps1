@@ -1,13 +1,14 @@
 # =====================================================================
-# Levanta el backend conectado a la base phishshield_qa (demo del
-# Centro de Pruebas QA). La base real phishshield no se toca.
+# Levanta el backend conectado a la base phishshield_qa, para que
+# PhishShield TQA (qa-backend/) lo pruebe desde afuera sin ensuciar la base
+# real phishshield, que no se toca.
 #
 # Uso (desde cualquier carpeta):
 #   powershell -ExecutionPolicy Bypass -File C:\proyectos\phishshield-bolivia\backend\herramientas\levantar-backend-qa.ps1
 #
 # Que hace:
 #   1. Lee backend\.env si existe (lineas NOMBRE=valor; # es comentario).
-#      Ahi van QA_TEST_USER, QA_TEST_PASSWORD y MAIL_*. Ver .env.example.
+#      Ver .env.example. Las variables del TQA van en qa-backend\.env.
 #   2. DB_PASSWORD: si no esta definida, la toma del contenedor phishshield-db.
 #   3. JWT_SECRET: si no esta definida, genera una al azar (las sesiones
 #      abiertas se pierden al reiniciar el backend).
@@ -57,7 +58,7 @@ $env:DB_URL = 'jdbc:postgresql://localhost:5432/phishshield_qa'
 # Resumen sin valores
 Write-Host ''
 Write-Host 'Base de datos : phishshield_qa'
-foreach ($nombre in 'DB_PASSWORD', 'JWT_SECRET', 'QA_BASE_URL', 'QA_FRONTEND_URL', 'QA_TEST_USER', 'QA_TEST_PASSWORD', 'MAIL_HOST', 'MAIL_PORT', 'MAIL_USERNAME', 'MAIL_PASSWORD', 'ANTHROPIC_API_KEY') {
+foreach ($nombre in 'DB_PASSWORD', 'JWT_SECRET', 'IA_URL') {
     $definida = if ([Environment]::GetEnvironmentVariable($nombre)) { 'definida' } else { 'NO definida' }
     Write-Host ('{0,-14}: {1}' -f $nombre, $definida)
 }

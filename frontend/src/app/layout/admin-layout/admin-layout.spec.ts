@@ -64,12 +64,13 @@ describe('AdminLayout', () => {
     expect(grupos).toEqual(['Monitoreo', 'Gestión']);
   });
 
-  it('el ADMIN ve el Centro de Pruebas en el grupo Plataforma', async () => {
+  it('el Centro de Pruebas ya no está en el menú (ahora es PhishShield TQA, una app aparte)', async () => {
     await montarComo('ADMIN');
     http.expectOne(PENDIENTES).flush({ cantidad: 0 });
     await fixture.whenStable();
 
-    expect(opcion('Centro de Pruebas')?.getAttribute('href')).toBe('/admin/qa');
+    expect(opcion('Centro de Pruebas')).toBeUndefined();
+    expect(opcion('Registro de accesos')).toBeDefined();
   });
 
   it.each(['ADMIN', 'ADMIN_EMPRESA'])('para %s, "Analizar URL" es la primera opción de Monitoreo', async (rol) => {
