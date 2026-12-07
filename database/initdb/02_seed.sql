@@ -57,7 +57,6 @@ INSERT INTO reglas_deteccion (codigo, descripcion, categoria, peso) VALUES
     ('URL_SIN_HTTPS',       'El sitio no utiliza HTTPS',                                     'url',         8.00),
     ('URL_TYPOSQUATTING',   'El dominio se parece a una entidad conocida (distancia ≤ 2)',   'url',        45.00),
     ('URL_TLD_SOSPECHOSO',  'Extensión de dominio asociada a abuso (.xyz, .top, .info)',     'url',        12.00),
-    ('URL_DOMINIO_NUEVO',   'Dominio registrado hace menos de 30 días',                      'url',        15.00),
     ('URL_SUBDOMINIOS',     'Cantidad anómala de subdominios',                               'url',        10.00),
     ('URL_LISTA_NEGRA',     'El dominio figura en la lista negra de PhishShield',            'url',        70.00),
     ('URL_RUTA_SENSIBLE',   'La ruta contiene palabras sensibles (login, cuenta, clave, pin...)', 'url',   10.00),
@@ -66,13 +65,21 @@ INSERT INTO reglas_deteccion (codigo, descripcion, categoria, peso) VALUES
     ('URL_HOSTING_MARCA',   'Hosting gratuito con la marca o el dominio de una entidad conocida', 'url',   50.00),
     ('URL_USERINFO',        'Arroba antes del dominio: el navegador abre otro sitio',        'url',        45.00),
     ('URL_HOMOGLIFO',       'El dominio usa letras de otro alfabeto que imitan a las latinas', 'url',      40.00),
-    ('URL_ACORTADOR',       'Enlace acortado: no se puede ver el destino',                   'url',        15.00),
-    ('TXT_URGENCIA',        'Lenguaje de urgencia o amenaza de bloqueo de cuenta',           'contenido',  14.00),
-    ('TXT_PIDE_CREDENCIAL', 'Solicita contraseña, PIN o código de verificación',             'contenido',  30.00),
-    ('TXT_PREMIO',          'Promete premios, bonos o sorteos',                              'contenido',  12.00),
-    ('MAIL_SPF_FALLA',      'El remitente no pasa la validación SPF/DKIM',                   'remitente',  22.00),
-    ('MAIL_DOMINIO_DISTINTO','El dominio del remitente no coincide con la marca declarada',  'remitente',  20.00),
-    ('IMG_LOGO_ALTERADO',   'Logotipo institucional con diferencias respecto al oficial',    'visual',     16.00);
+    ('URL_ACORTADOR',       'Enlace acortado: no se puede ver el destino',                   'url',        15.00);
+
+-- Reglas de la propuesta original que NO tienen código en el backend (no hay
+-- análisis de texto, correo ni imagen, ni consulta WHOIS para la antigüedad
+-- del dominio). Desde V21 van inactivas: así ninguna pantalla ni documento
+-- las presenta como parte del motor. Se conservan porque los análisis de
+-- ejemplo de abajo las citan.
+INSERT INTO reglas_deteccion (codigo, descripcion, categoria, peso, activa) VALUES
+    ('URL_DOMINIO_NUEVO',   'Dominio registrado hace menos de 30 días',                      'url',        15.00, FALSE),
+    ('TXT_URGENCIA',        'Lenguaje de urgencia o amenaza de bloqueo de cuenta',           'contenido',  14.00, FALSE),
+    ('TXT_PIDE_CREDENCIAL', 'Solicita contraseña, PIN o código de verificación',             'contenido',  30.00, FALSE),
+    ('TXT_PREMIO',          'Promete premios, bonos o sorteos',                              'contenido',  12.00, FALSE),
+    ('MAIL_SPF_FALLA',      'El remitente no pasa la validación SPF/DKIM',                   'remitente',  22.00, FALSE),
+    ('MAIL_DOMINIO_DISTINTO','El dominio del remitente no coincide con la marca declarada',  'remitente',  20.00, FALSE),
+    ('IMG_LOGO_ALTERADO',   'Logotipo institucional con diferencias respecto al oficial',    'visual',     16.00, FALSE);
 
 -- ---------------------------------------------------------------------
 -- Modelos de IA registrados
@@ -118,9 +125,11 @@ INSERT INTO usuarios (id_empresa, nombres, apellidos, email, password_hash, rol,
 -- ---------------------------------------------------------------------
 -- ATENCIÓN: los puntajes, veredictos, tiempos e indicadores de estas filas
 -- están escritos a mano para la demo; NO los calculó el motor de reglas.
--- El backend solo reutiliza un análisis durante 24 horas, así que estas
--- filas no se devuelven como resultado de un análisis nuevo.
-INSERT INTO analisis (id_usuario, id_empresa, id_modelo, tipo, origen, contenido, contenido_hash, dominio, resultado, nivel_riesgo, tiempo_ms)
+-- Las 4 filas llevan fecha de hace más de 30 días y calculado_en lleno (desde
+-- V20): la caché solo reutiliza un cálculo de menos de 24 horas, así que nunca
+-- se devuelven como resultado de un análisis nuevo, aunque la base sea recién
+-- creada. Así una demo con una base nueva no muestra estos puntajes inventados.
+INSERT INTO analisis (id_usuario, id_empresa, id_modelo, tipo, origen, contenido, contenido_hash, dominio, resultado, nivel_riesgo, tiempo_ms, fecha_analisis, calculado_en)
 VALUES
     ((SELECT id_usuario FROM usuarios WHERE email = 'carlos.mamani@andina.bo'),
      (SELECT id_empresa FROM empresas WHERE nit = '1023456789'),
@@ -128,7 +137,8 @@ VALUES
      'url', 'extension',
      'http://bnb-bo-seguro.com/login/verificar-cuenta',
      encode(sha256('http://bnb-bo-seguro.com/login/verificar-cuenta'::bytea), 'hex'),
-     'bnb-bo-seguro.com', 'phishing', 94.50, 180),
+     'bnb-bo-seguro.com', 'phishing', 94.50, 180,
+     NOW() - INTERVAL '40 days', NOW() - INTERVAL '40 days'),
 
     ((SELECT id_usuario FROM usuarios WHERE email = 'maria.quispe@andina.bo'),
      (SELECT id_empresa FROM empresas WHERE nit = '1023456789'),
@@ -136,7 +146,8 @@ VALUES
      'correo', 'plugin_correo',
      'Estimado cliente: su cuenta será bloqueada en 24 horas. Confirme su contraseña aquí.',
      encode(sha256('Estimado cliente: su cuenta será bloqueada en 24 horas. Confirme su contraseña aquí.'::bytea), 'hex'),
-     'bancounion-verificacion.net', 'phishing', 88.00, 260),
+     'bancounion-verificacion.net', 'phishing', 88.00, 260,
+     NOW() - INTERVAL '38 days', NOW() - INTERVAL '38 days'),
 
     ((SELECT id_usuario FROM usuarios WHERE email = 'lucia.ferrufino@sanrafael.bo'),
      (SELECT id_empresa FROM empresas WHERE nit = '2098765432'),
@@ -144,7 +155,8 @@ VALUES
      'url', 'extension',
      'https://premios-tigo-bo.xyz/sorteo',
      encode(sha256('https://premios-tigo-bo.xyz/sorteo'::bytea), 'hex'),
-     'premios-tigo-bo.xyz', 'sospechoso', 61.25, 140),
+     'premios-tigo-bo.xyz', 'sospechoso', 61.25, 140,
+     NOW() - INTERVAL '35 days', NOW() - INTERVAL '35 days'),
 
     ((SELECT id_usuario FROM usuarios WHERE email = 'carlos.mamani@andina.bo'),
      (SELECT id_empresa FROM empresas WHERE nit = '1023456789'),
@@ -152,7 +164,8 @@ VALUES
      'url', 'web',
      'https://www.bnb.com.bo/',
      encode(sha256('https://www.bnb.com.bo/'::bytea), 'hex'),
-     'bnb.com.bo', 'seguro', 4.00, 95);
+     'bnb.com.bo', 'seguro', 4.00, 95,
+     NOW() - INTERVAL '32 days', NOW() - INTERVAL '32 days');
 
 -- Indicadores que dispararon cada análisis
 INSERT INTO analisis_indicadores (id_analisis, id_regla, valor, aporte)
@@ -188,26 +201,6 @@ SELECT a.id_analisis,
        'Es una promoción real que me llegó por SMS de la empresa.'
 FROM analisis a
 WHERE a.dominio = 'premios-tigo-bo.xyz';
-
--- ---------------------------------------------------------------------
--- Módulo educativo
--- ---------------------------------------------------------------------
-INSERT INTO lecciones (titulo, descripcion, nivel, duracion_min, orden) VALUES
-    ('¿Qué es el phishing?',                    'Conceptos básicos y ejemplos del contexto boliviano.', 'basico',      10, 1),
-    ('Cómo revisar una URL antes de hacer clic','Anatomía de una URL y señales de typosquatting.',      'basico',      12, 2),
-    ('Correos que suplantan a tu banco',        'Casos reales de suplantación de bancos bolivianos.',   'intermedio',  15, 3),
-    ('Robo de cuentas de WhatsApp',             'Ingeniería social y verificación en dos pasos.',       'intermedio',  12, 4),
-    ('Respuesta ante un incidente',             'Qué hacer en las primeras horas tras caer en phishing.','avanzado',   20, 5);
-
-INSERT INTO progreso_lecciones (id_usuario, id_leccion, estado, puntaje, completado_en)
-SELECT u.id_usuario, l.id_leccion, 'completada', 90, NOW() - INTERVAL '3 days'
-FROM usuarios u, lecciones l
-WHERE u.email = 'carlos.mamani@andina.bo' AND l.orden IN (1, 2);
-
-INSERT INTO progreso_lecciones (id_usuario, id_leccion, estado)
-SELECT u.id_usuario, l.id_leccion, 'en_curso'
-FROM usuarios u, lecciones l
-WHERE u.email = 'carlos.mamani@andina.bo' AND l.orden = 3;
 
 -- ---------------------------------------------------------------------
 -- Reporte agregado y auditoría
