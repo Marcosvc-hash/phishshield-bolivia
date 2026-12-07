@@ -12,6 +12,14 @@ public interface AnalisisJpaRepository extends JpaRepository<AnalisisEntity, Lon
     /** Puede haber varias filas con el mismo hash (una por recalculo): se toma la mas reciente. */
     Optional<AnalisisEntity> findFirstByContenidoHashOrderByFechaAnalisisDesc(String contenidoHash);
 
+    /**
+     * La fila mas reciente de ese solicitante. En una consulta derivada,
+     * Spring Data traduce un parametro null a "IS NULL", asi que el visitante
+     * anonimo (usuario y empresa null) encuentra sus propias filas.
+     */
+    Optional<AnalisisEntity> findFirstByContenidoHashAndIdUsuarioAndIdEmpresaOrderByFechaAnalisisDesc(
+            String contenidoHash, Long idUsuario, Long idEmpresa);
+
     Optional<AnalisisEntity> findByUuidPublico(UUID uuidPublico);
 
     List<AnalisisEntity> findAllByOrderByFechaAnalisisDesc(Pageable pageable);

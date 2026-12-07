@@ -42,6 +42,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -87,6 +88,16 @@ class AnalizarUrlUseCaseTest {
         public Optional<Analisis> buscarPorHash(String contenidoHash) {
             return guardados.stream()
                     .filter(a -> a.getContenidoHash().equals(contenidoHash))
+                    .max(Comparator.comparing(Analisis::getFechaAnalisis).thenComparing(Analisis::getId));
+        }
+
+        /** Igual que el adaptador real: null en usuario y empresa es el visitante anonimo. */
+        @Override
+        public Optional<Analisis> buscarPorHashDe(String contenidoHash, Long idUsuario, Long idEmpresa) {
+            return guardados.stream()
+                    .filter(a -> a.getContenidoHash().equals(contenidoHash))
+                    .filter(a -> Objects.equals(a.getIdUsuario(), idUsuario)
+                            && Objects.equals(a.getIdEmpresa(), idEmpresa))
                     .max(Comparator.comparing(Analisis::getFechaAnalisis).thenComparing(Analisis::getId));
         }
 
@@ -958,6 +969,40 @@ class AnalizarUrlUseCaseTest {
         assertEquals("https://bnb.com.bo/login", oficial.getContenido());
         assertEquals(Resultado.SEGURO, oficial.getResultado(), detalle(oficial));
         assertEquals(Resultado.PHISHING, negra.getResultado(), detalle(negra));
+    }
+
+    // ---- Cache: solicitante y URL normalizada (D3) ----
+
+    /** A pide, B pide la misma URL, A vuelve a pedirla: 2 filas, no 3. */
+    @Test
+    void con_a_b_a_el_primer_usuario_recibe_su_propia_fila_sin_crear_otra() {
+        Analisis deA = analizarComo(URL_BNB_FALSO, 10L, 1L);
+        Analisis deB = analizarComo(URL_BNB_FALSO, 20L, 2L);
+        Analisis otraVezA = analizarComo(URL_BNB_FALSO, 10L, 1L);
+
+        assertEquals(2, repositorio.guardados.size());
+        assertNotEquals(deA.getId(), deB.getId());
+        assertEquals(deA.getId(), otraVezA.getId());
+        assertEquals(2, repositorio.alertas.size(), "Cada fila con su alerta, sin duplicar");
+    }
+
+    @Test
+    void con_a_b_a_entre_anonimo_y_usuario_tampoco_se_duplica() {
+        analizarComo(URL_BNB_FALSO, null, null);
+        analizarComo(URL_BNB_FALSO, 10L, 1L);
+        analizarComo(URL_BNB_FALSO, null, null);
+
+        assertEquals(2, repositorio.guardados.size());
+    }
+
+    @Test
+    void la_cache_compara_la_url_normalizada() {
+        Analisis primera = analizar("https://pagos-cuenta-segura.com");
+        Analisis segunda = analizar("HTTPS://Pagos-Cuenta-Segura.COM/");
+
+        assertEquals(1, repositorio.guardados.size());
+        assertEquals(primera.getId(), segunda.getId());
+        assertEquals(Sha256.de("https://pagos-cuenta-segura.com/"), primera.getContenidoHash());
     }
 
     @Test

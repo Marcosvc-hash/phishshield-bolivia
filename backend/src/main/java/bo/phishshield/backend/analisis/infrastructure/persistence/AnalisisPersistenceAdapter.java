@@ -107,6 +107,15 @@ public class AnalisisPersistenceAdapter implements AnalisisRepositoryPort {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<Analisis> buscarPorHashDe(String contenidoHash, Long idUsuario, Long idEmpresa) {
+        return analisisRepository
+                .findFirstByContenidoHashAndIdUsuarioAndIdEmpresaOrderByFechaAnalisisDesc(
+                        contenidoHash, idUsuario, idEmpresa)
+                .map(this::aDominio);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<Analisis> buscarPorUuid(UUID uuidPublico) {
         return analisisRepository.findByUuidPublico(uuidPublico).map(this::aDominio);
     }

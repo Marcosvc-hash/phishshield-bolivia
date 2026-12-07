@@ -74,7 +74,8 @@ public final class Analisis {
                 TipoAnalisis.URL,
                 origen,
                 url.getOriginal(),
-                Sha256.de(url.getOriginal()),
+                // El hash es de la forma normalizada: la cache compara por el.
+                Sha256.de(url.getNormalizada()),
                 url.getHost(),
                 puntaje,
                 indicadores

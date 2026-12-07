@@ -93,8 +93,18 @@ public class AnalizarUrlUseCase {
         // 1. Parsear y normalizar. Si la URL es invalida, revienta aca.
         UrlAnalizada url = UrlAnalizada.de(comando.url());
 
-        // 2. Cache por hash: si ya analizamos esta URL hace poco, no se recalcula
-        String hash = Sha256.de(url.getOriginal());
+        // 2. Cache por hash de la URL normalizada: "HTTPS://BNB.com.bo" y
+        //    "https://bnb.com.bo/" son la misma. Primero se busca la fila de
+        //    este mismo solicitante: si existe y sigue vigente, se devuelve sin
+        //    escribir nada. Sin este paso, con A-B-A (A pide, B pide, A vuelve)
+        //    la fila mas reciente era la de B y A recibia una tercera fila.
+        String hash = Sha256.de(url.getNormalizada());
+        Optional<Analisis> propio = analisisRepository
+                .buscarPorHashDe(hash, comando.idUsuario(), comando.idEmpresa())
+                .filter(this::sigueVigente);
+        if (propio.isPresent()) {
+            return propio.get();
+        }
         Optional<Analisis> previo = analisisRepository.buscarPorHash(hash)
                 .filter(this::sigueVigente);
         if (previo.isPresent()) {
