@@ -1,9 +1,10 @@
 -- =====================================================================
 -- PhishShield TQA - semilla para instalaciones nuevas de phishshield_tqa
 --
--- Catalogo de los 28 casos (qa_casos) y lote de robustez de 80 URL
--- etiquetadas (qa_lote_robustez), tal como estan en la base real el
--- 2026-12-06 (despues de V12 a V17). Generado desde los datos con una
+-- Catalogo de los 28 casos (qa_casos) y lote de robustez de 90 URL
+-- etiquetadas (qa_lote_robustez): las 80 que estaban en la base real el
+-- 2026-12-06 (despues de V12 a V17) y 10 casos dificiles agregados el
+-- 2026-12-07 (al final del archivo). Generado desde los datos con una
 -- consulta; los textos con tildes van como U&'...' para que el archivo sea
 -- ASCII (PowerShell 5.1 rompe las tildes al pasarlas por la tuberia).
 -- El historial de ejecuciones NO va aqui: es evidencia y solo existe en la
@@ -131,6 +132,22 @@ INSERT INTO qa_lote_robustez (url, etiqueta, categoria, origen, estado_revision,
     ('https://www.ypfb.gob.bo/login', 'legitima', 'comercio', 'dataset', 'aprobada', 'con ruta sensible (caso extremo)', true),
     ('https://www.dismac.com.bo/', 'legitima', 'comercio', 'dataset', 'aprobada', 'Dismac comercio privado (verificado 200 el 2026-10-12; reemplaza a ende.bo)', true),
     ('https://www.dismac.com.bo/login', 'legitima', 'comercio', 'dataset', 'aprobada', 'con ruta sensible (caso extremo)', true)
+ON CONFLICT (url) DO NOTHING;
+
+-- 10 casos dificiles agregados el 2026-12-07 (Etapa 2 de PhishShield: reglas de V19).
+-- Mismo SQL que se aplico a phishshield_tqa. bit.ly va como legitima: un acortador no
+-- es phishing por si solo (se espera "seguro" con el aviso URL_ACORTADOR).
+INSERT INTO qa_lote_robustez (url, etiqueta, categoria, origen, estado_revision, nota, activo) VALUES
+    ('https://bancounion.netlify.app/login', 'phishing', 'hosting_gratuito', 'manual', 'aprobada', 'hosting gratuito con la marca en el host (2026-12-07)', true),
+    ('https://tigo-money-premio.blogspot.com', 'phishing', 'hosting_gratuito', 'manual', 'aprobada', 'hosting gratuito con la marca en el host (2026-12-07)', true),
+    ('https://sites.google.com/view/bnb-bancaonline', 'phishing', 'hosting_gratuito', 'manual', 'aprobada', 'hosting gratuito con la marca en la ruta (2026-12-07)', true),
+    ('https://bnb.com.bo@evil-site.com/login', 'phishing', 'userinfo', 'manual', 'aprobada', 'arroba antes del host: abre evil-site.com (2026-12-07)', true),
+    ('https://bit.ly/3abcd', 'legitima', 'acortador', 'manual', 'aprobada', 'acortador: no es phishing por si solo; se espera seguro con el aviso URL_ACORTADOR (2026-12-07)', true),
+    ('http://3232235777/login', 'phishing', 'ip_ofuscada', 'manual', 'aprobada', 'IP en decimal = 192.168.1.1 (2026-12-07)', true),
+    (U&'https://bn\042C.com.bo/login', 'phishing', 'homoglifo', 'manual', 'aprobada', 'b cirilica (U+042C) en lugar de b latina (2026-12-07)', true),
+    ('https://xn--bn-2rb.com.bo', 'phishing', 'homoglifo', 'manual', 'aprobada', 'punycode de un simbolo que imita una letra (2026-12-07)', true),
+    ('bnb.com.bo/login', 'legitima', 'sin_esquema', 'manual', 'aprobada', 'sin esquema: el backend antepone https:// (2026-12-07)', true),
+    ('bnb-bo-seguro.com', 'phishing', 'sin_esquema', 'manual', 'aprobada', 'sin esquema, dominio de la lista negra (2026-12-07)', true)
 ON CONFLICT (url) DO NOTHING;
 
 COMMIT;

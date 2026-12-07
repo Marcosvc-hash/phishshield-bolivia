@@ -11,7 +11,7 @@ de casos, las ejecuciones con sus resultados, pasos y métricas, y el lote de ro
 | `qa_resultados` | El resultado de cada caso dentro de una ejecución. |
 | `qa_pasos` | Los pasos de cada caso (evidencia de API enmascarada, capturas). |
 | `qa_metricas` | Métricas no funcionales (latencias, errores, matriz de confusión). |
-| `qa_lote_robustez` | 80 URL etiquetadas para medir el modelo de IA. |
+| `qa_lote_robustez` | 90 URL etiquetadas para medir el detector (80 originales + 10 casos difíciles del 2026-12-07). |
 
 ## Scripts (`initdb/`)
 
@@ -58,7 +58,13 @@ Conteos verificados después de la copia:
 | qa_pasos | 804 | 0 | 804 |
 | qa_metricas | 292 | 0 | 292 |
 
-El catálogo y el lote son idénticos en las tres bases (mismo md5 del contenido). Las
-tablas `qa_*` de `phishshield` y de `phishshield_qa` **no se borraron**: la migración
-`database/migraciones/V18__quitar_modulo_qa.sql` las elimina, pero se aplica solo con
-autorización.
+El catálogo y el lote eran idénticos en las tres bases (mismo md5 del contenido). El
+2026-12-07 se aplicó `database/migraciones/V18__quitar_modulo_qa.sql` en `phishshield` y en
+`phishshield_qa` (respaldos previos `*-antes-v18-20261207-0035.dump`): las tablas `qa_*` ya
+solo existen en `phishshield_tqa`.
+
+## Cambios posteriores
+
+| Fecha | Cambio | Respaldo previo |
+|---|---|---|
+| 2026-12-07 | 10 URL nuevas en `qa_lote_robustez` (hosting gratuito con marca, arroba antes del host, acortador, IP en decimal, homoglifos, sin esquema): de 80 a 90. Mismo SQL que el final de `02_semilla.sql` | `phishshield_tqa-antes-lote10-20261207-0108.dump` |
