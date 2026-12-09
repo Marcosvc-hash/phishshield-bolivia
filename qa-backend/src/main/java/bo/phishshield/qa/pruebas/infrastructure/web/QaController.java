@@ -137,7 +137,7 @@ public class QaController {
         return descarga(obtenerReporte.ejecutar(id, FormatoReporte.HTML), id, "html");
     }
 
-    /** Funciones opcionales activas: correo (MAIL_*) y asistente de IA (ANTHROPIC_API_KEY). */
+    /** Funciones opcionales activas: correo (MAIL_*) y asistente de IA (QA_IA_PROVEEDOR y sus variables). */
     @GetMapping("/capacidades")
     public CapacidadesQa capacidades() {
         return asistente.capacidades();
