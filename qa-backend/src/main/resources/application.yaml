@@ -48,9 +48,15 @@ tqa:
     contrasena: ${MAIL_PASSWORD:}
     remitente: ${MAIL_FROM:}
     starttls: ${MAIL_STARTTLS:true}
-  # --- Opcional: asistente de IA (Claude) ---
-  # Sin ANTHROPIC_API_KEY la pantalla oculta sus funciones. Nunca decide PASS ni FAIL.
+  # --- Opcional: asistente de IA ---
+  # Sin configurar, la pantalla oculta sus funciones. Nunca decide PASS ni FAIL.
+  # QA_IA_PROVEEDOR=claude (por defecto): ANTHROPIC_API_KEY; modelo y URL opcionales
+  #   (por defecto claude-opus-5-5 y https://api.anthropic.com, ver AsistentePropiedades).
+  # QA_IA_PROVEEDOR=openai: API compatible con OpenAI (Groq, Ollama, Gemini...);
+  #   QA_IA_API_URL y QA_IA_MODELO obligatorios, QA_IA_CLAVE opcional.
   asistente:
+    proveedor: ${QA_IA_PROVEEDOR:claude}
     clave: ${ANTHROPIC_API_KEY:}
-    modelo: ${QA_IA_MODELO:claude-opus-5-5}
-    url: ${QA_IA_API_URL:https://api.anthropic.com}
+    modelo: ${QA_IA_MODELO:}
+    url: ${QA_IA_API_URL:}
+    clave-openai: ${QA_IA_CLAVE:}

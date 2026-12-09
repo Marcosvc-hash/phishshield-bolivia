@@ -5,7 +5,9 @@ import bo.phishshield.qa.pruebas.application.CorrerEjecucionUseCase;
 import bo.phishshield.qa.pruebas.domain.port.out.AsistenteIAPort;
 import bo.phishshield.qa.pruebas.domain.port.out.NotificadorCorreoPort;
 import bo.phishshield.qa.pruebas.infrastructure.correo.NotificadorCorreoSmtpAdapter;
+import bo.phishshield.qa.pruebas.infrastructure.ia.AsistenteApagadoAdapter;
 import bo.phishshield.qa.pruebas.infrastructure.ia.AsistenteClaudeAdapter;
+import bo.phishshield.qa.pruebas.infrastructure.ia.AsistenteOpenAiCompatibleAdapter;
 import bo.phishshield.qa.pruebas.application.DetenerEjecucionUseCase;
 import bo.phishshield.qa.pruebas.application.IniciarEjecucionUseCase;
 import bo.phishshield.qa.pruebas.application.ListarCatalogoUseCase;
@@ -30,12 +32,15 @@ import bo.phishshield.qa.pruebas.infrastructure.ejecutor.RegistroCasosQA;
 import bo.phishshield.qa.pruebas.infrastructure.reporte.CarpetaEvidencias;
 import bo.phishshield.qa.pruebas.infrastructure.reporte.EvidenciasArchivoAdapter;
 import bo.phishshield.qa.pruebas.infrastructure.reporte.GeneradorReporteAdapter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
+import java.net.URI;
 import java.time.Clock;
 import java.time.ZoneId;
 
@@ -54,6 +59,7 @@ public class QaConfig {
     /** Nombre del pool propio de las ejecuciones (se usa en @Async("...")). */
     public static final String POOL_EJECUCIONES = "qaPoolEjecuciones";
 
+    private static final Logger log = LoggerFactory.getLogger(QaConfig.class);
     private static final Clock RELOJ = Clock.systemDefaultZone();
     private static final ZoneId ZONA = ZoneId.of("America/La_Paz");
 
@@ -119,9 +125,41 @@ public class QaConfig {
         return new NotificadorCorreoSmtpAdapter(propiedades, carpeta);
     }
 
+    /**
+     * Elige el adaptador del asistente de IA segun QA_IA_PROVEEDOR. Ningun caso
+     * impide arrancar: si falta configuracion o el proveedor no se conoce, el
+     * asistente queda apagado y la pantalla oculta sus funciones.
+     */
     @Bean
     public AsistenteIAPort asistenteIA(AsistentePropiedades propiedades) {
-        return new AsistenteClaudeAdapter(propiedades);
+        return switch (propiedades.proveedorEfectivo()) {
+            case CLAUDE -> new AsistenteClaudeAdapter(propiedades);
+            case OPENAI -> {
+                if (propiedades.configuradoOpenAi()) {
+                    log.info("Asistente de IA: API compatible con OpenAI en {} con el modelo {}",
+                            servidor(propiedades.urlOpenAi()), propiedades.modeloOpenAi());
+                } else {
+                    log.warn("QA_IA_PROVEEDOR=openai pero falta {}: el asistente de IA queda apagado",
+                            String.join(" y ", propiedades.faltantesOpenAi()));
+                }
+                yield new AsistenteOpenAiCompatibleAdapter(propiedades);
+            }
+            case DESCONOCIDO -> {
+                log.warn("QA_IA_PROVEEDOR tiene un valor desconocido ('{}'): el asistente de IA queda apagado. "
+                        + "Valores validos: claude (por defecto) u openai", recortar(propiedades.proveedor().strip()));
+                yield new AsistenteApagadoAdapter();
+            }
+        };
+    }
+
+    /** Solo esquema y host de la URL: si alguien puso una clave en la URL, no llega al log. */
+    private static String servidor(String url) {
+        URI uri = URI.create(url);
+        return uri.getScheme() + "://" + uri.getHost() + (uri.getPort() == -1 ? "" : ":" + uri.getPort());
+    }
+
+    private static String recortar(String texto) {
+        return texto.length() <= 40 ? texto : texto.substring(0, 40) + "…";
     }
 
     /** Al terminar cada ejecucion: generar el PDF y el HTML y, si hay SMTP, enviarlos. */

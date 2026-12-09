@@ -73,7 +73,8 @@ Write-Host ('Base de datos      : {0}' -f (ValorO 'QA_DB_URL' 'jdbc:postgresql:/
 Write-Host ('PhishShield API    : {0}' -f (ValorO 'QA_BASE_URL' 'http://localhost:8080'))
 Write-Host ('PhishShield web    : {0}' -f (ValorO 'QA_FRONTEND_URL' 'http://localhost:4200'))
 Write-Host ('URLs permitidas    : {0}' -f (ValorO 'QA_URLS_PERMITIDAS' '(vacia: ninguna ejecucion corre)'))
-foreach ($nombre in 'QA_DB_PASSWORD', 'QA_JWT_SECRET', 'QA_ADMIN_USUARIO', 'QA_ADMIN_HASH', 'QA_TEST_USER', 'QA_TEST_PASSWORD', 'MAIL_HOST', 'MAIL_PORT', 'MAIL_USERNAME', 'MAIL_PASSWORD', 'ANTHROPIC_API_KEY') {
+Write-Host ('Asistente de IA    : {0}' -f (ValorO 'QA_IA_PROVEEDOR' 'claude'))
+foreach ($nombre in 'QA_DB_PASSWORD', 'QA_JWT_SECRET', 'QA_ADMIN_USUARIO', 'QA_ADMIN_HASH', 'QA_TEST_USER', 'QA_TEST_PASSWORD', 'MAIL_HOST', 'MAIL_PORT', 'MAIL_USERNAME', 'MAIL_PASSWORD', 'ANTHROPIC_API_KEY', 'QA_IA_CLAVE') {
     $definida = if ([Environment]::GetEnvironmentVariable($nombre)) { 'definida' } else { 'NO definida' }
     Write-Host ('{0,-19}: {1}' -f $nombre, $definida)
 }

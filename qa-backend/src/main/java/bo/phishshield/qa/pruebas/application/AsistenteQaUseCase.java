@@ -69,7 +69,8 @@ public class AsistenteQaUseCase {
     private void exigirDisponible() {
         if (!asistente.estaDisponible()) {
             throw new AsistenteNoDisponibleException(
-                    "El asistente de IA no está configurado (falta la variable ANTHROPIC_API_KEY)");
+                    "El asistente de IA no está configurado (falta ANTHROPIC_API_KEY, o QA_IA_API_URL y "
+                            + "QA_IA_MODELO con QA_IA_PROVEEDOR=openai)");
         }
     }
 

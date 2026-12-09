@@ -56,10 +56,24 @@ lo revisa en cada `mvnw test`). La capa `application` no lleva anotaciones de Sp
 | `QA_IA_URL` | Servicio de IA de PhishShield | `http://localhost:8000` |
 | `QA_AMBIENTE`, `QA_EVIDENCIAS_DIR`, `QA_CORS_ORIGENES` | Nombre en reportes, carpeta de evidencias, origen del frontend | `phishshield_qa`, `qa-evidencias`, `http://localhost:4300` |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_STARTTLS` | Correo (opcional) | sin envío |
-| `ANTHROPIC_API_KEY`, `QA_IA_MODELO` | Asistente de IA (opcional) | sin asistente |
+| `QA_IA_PROVEEDOR` | Proveedor del asistente de IA (opcional): `claude` u `openai` (cualquier API compatible con OpenAI: Groq, Ollama, Gemini…). Otro valor lo apaga con un aviso en el log | `claude` |
+| `ANTHROPIC_API_KEY`, `QA_IA_MODELO`, `QA_IA_API_URL` | Con `claude`: clave (la activa), modelo y URL | sin asistente, `claude-opus-5-5`, `https://api.anthropic.com` |
+| `QA_IA_API_URL`, `QA_IA_MODELO`, `QA_IA_CLAVE` | Con `openai`: URL base (se le agrega `/chat/completions`) y modelo, **obligatorios**; clave opcional (Ollama local no la usa) | sin asistente (no hay valores por defecto) |
 
 **Nunca** se muestran ni se commitean `QA_ADMIN_HASH`, `QA_JWT_SECRET`, `QA_TEST_PASSWORD`,
-`MAIL_PASSWORD` ni `ANTHROPIC_API_KEY`.
+`MAIL_PASSWORD`, `ANTHROPIC_API_KEY` ni `QA_IA_CLAVE`.
+
+Ejemplos del asistente con un proveedor gratuito (comentados en [`.env.example`](.env.example)):
+
+| Proveedor | `QA_IA_API_URL` | `QA_IA_MODELO` (ejemplo) | `QA_IA_CLAVE` |
+|---|---|---|---|
+| Groq | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` | sí |
+| Ollama (local) | `http://localhost:11434/v1` | `llama3.2` | no |
+| Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.5-flash` | sí |
+
+Con cualquier proveedor el asistente solo explica: nunca cambia PASS ni FAIL. Si la API falla,
+tarda más de 120 s o responde algo que no es el JSON pedido, se avisa en el log y la pantalla
+dice que no respondió.
 
 ## Primera vez
 

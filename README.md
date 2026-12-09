@@ -177,6 +177,7 @@ El repositorio tiene **dos sistemas independientes**:
 | Puertos | API 8080, web 4200, IA 8000 | API 8090, web 4300 |
 | Base | `phishshield` (real) o `phishshield_qa` (de pruebas) | `phishshield_tqa` (casos, ejecuciones, evidencia) |
 | Login | Usuarios de PhishShield | Un administrador propio (`QA_ADMIN_USUARIO`) |
+| Asistente de IA (opcional) | — | Claude (`ANTHROPIC_API_KEY`) o una API gratuita compatible con OpenAI: `QA_IA_PROVEEDOR=openai`, `QA_IA_API_URL`, `QA_IA_MODELO` y `QA_IA_CLAVE` (Groq, Gemini; Ollama local sin clave) |
 
 **Cómo se relacionan:** el TQA no comparte código ni base con PhishShield. Lo prueba solo por
 HTTP: Rest Assured contra su API (`QA_BASE_URL`) y Playwright contra su frontend
