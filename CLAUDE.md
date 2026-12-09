@@ -169,6 +169,7 @@ y `qa-frontend/README.md`.
   (ignorada por git; ahí se copiaron también las evidencias históricas de `backend/qa-evidencias/`).
 - Al terminar: PDF detallado (OpenPDF) + HTML resumido; correo opcional con `MAIL_*`; asistente
   de IA opcional con `ANTHROPIC_API_KEY` (Messages API por HTTP, nunca decide PASS/FAIL).
+- Asistente con proveedor gratuito (2026-12-08): `QA_IA_PROVEEDOR=openai` + `QA_IA_API_URL` y `QA_IA_MODELO` (obligatorios) + `QA_IA_CLAVE` (opcional) usa `AsistenteOpenAiCompatibleAdapter` (Groq, Ollama, Gemini); `claude` es el valor por defecto y otro valor lo apaga (`AsistenteApagadoAdapter`); `QaConfig` elige y los textos comunes están en `InstruccionesAsistente`. **Nunca mostrar ni commitear `QA_IA_CLAVE`.**
 - Si se cambia el catálogo (`qa_casos`): cambiar `qa-backend/database/initdb/02_semilla.sql`
   (ASCII con `U&'...'`) y `phishshield_tqa` con el mismo SQL. `RegistroCasosQATest` revisa que
   cada `@CasoQA` exista en `02_semilla.sql`. Ya no se hacen migraciones de PhishShield para esto.
